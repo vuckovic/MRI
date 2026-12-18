@@ -1,0 +1,6 @@
+*.mph
+*.mph.lock
+*.class
+*.recovery
+__pycache__/
+.pytest_cache/

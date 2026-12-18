@@ -1,0 +1,370 @@
+/*
+ * MriLoopModel.java
+ *
+ * Parametric COMSOL Multiphysics (RF Module) model of an MRI RF coil represented as a
+ * 1 x 1 m square loop antenna (BJ, 2026-07-18 review) inside a concrete room, radiating
+ * over lossy ground into the surrounding (urban) environment.
+ *
+ *   Case 1  ground level: room on the ground, MRI on the room floor (z = 0),
+ *           loop centre h_loop = 1 m above the floor.
+ *   Case 2  MRI stands in a concrete-lined pit in the middle of the room, pit floor
+ *           d_pit = 1 m below ground level, loop centre h_loop above the pit floor.
+ *   Case 3  as case 2, but the pit lining is reinforced concrete: a crossed steel rebar
+ *           grid (spacing s_rebar) at mid-thickness of the lining.
+ *
+ * Coordinates: ground surface z = 0, room centred on x = y = 0, loop plane parallel to XZ
+ * (loop normal = y). Receivers: line along x (y = 0) from x = 3 m and line along y
+ * (x = 0) from y = 1.8 m, at 1 m and 2 m above ground, up to r_max = 40 m.
+ *
+ * Symmetry: the loop current is odd under x -> -x, so x = 0 is a perfect electric
+ * conductor (PEC) plane. Only x >= 0 is modelled (half model). This is exact for the
+ * symmetric geometry and halves the problem size.
+ *
+ * Build / run (COMSOL 6.x with RF Module):
+ *   comsolcompile MriLoopModel.java
+ *   MRI_CASE=1 MRI_FREQS=23.6 comsolbatch -inputfile MriLoopModel.class
+ * Environment variables:
+ *   MRI_ROOT        repository root (default: current directory)
+ *   MRI_CASE        1, 2 or 3 (default 1)
+ *   MRI_FREQS       comma separated list in MHz (default 23.6)
+ *   MRI_VALIDATION  1 = replace ground and concrete by air (free-space check against
+ *                   analysis/mri_fields/loop_freespace.py)
+ *   MRI_SOLVE       0 = build and save the model without solving (default 1)
+ *
+ * Outputs (results/): <tag>.mph and <tag>_{x|y}line_h{1|2}m.csv with |E|, |H| and
+ * component magnitudes per receiver point. <tag> = caseN_<f>MHz[_val].
+ */
+
+import com.comsol.model.*;
+import com.comsol.model.util.*;
+import java.io.File;
+import java.util.ArrayList;
+import java.util.List;
+
+public class MriLoopModel {
+
+  static String root() {
+    String r = System.getenv("MRI_ROOT");
+    return (r == null || r.isEmpty()) ? System.getProperty("user.dir") : r;
+  }
+
+  static int envInt(String name, int def) {
+    String v = System.getenv(name);
+    return (v == null || v.isEmpty()) ? def : Integer.parseInt(v.trim());
+  }
+
+  public static void main(String[] args) {
+    int caseNo = envInt("MRI_CASE", 1);
+    boolean validation = envInt("MRI_VALIDATION", 0) == 1;
+    boolean solve = envInt("MRI_SOLVE", 1) == 1;
+    String freqs = System.getenv("MRI_FREQS");
+    if (freqs == null || freqs.isEmpty()) freqs = "23.6";
+    for (String f : freqs.split(",")) {
+      run(caseNo, f.trim(), validation, solve);
+    }
+  }
+
+  public static Model run() {
+    return run(1, "23.6", false, true);
+  }
+
+  public static Model run(int caseNo, String fMHz, boolean validation, boolean solve) {
+    String base = root();
+    String tag = "case" + caseNo + "_" + fMHz + "MHz" + (validation ? "_val" : "");
+    new File(base + "/results").mkdirs();
+
+    Model model = ModelUtil.create("MriLoop_" + tag.replace('.', 'p'));
+    model.label("MRI loop antenna - " + tag);
+
+    // ------------------------------------------------------------------ parameters
+    model.param().loadFile(base + "/comsol/parameters.txt");
+    model.param().set("f0", fMHz + "[MHz]");
+    model.param().set("pit_on", caseNo >= 2 ? "1" : "0");
+    model.param().set("rebar_on", caseNo == 3 ? "1" : "0");
+    if (validation) {
+      model.param().set("eps_g", "1");
+      model.param().set("sig_g", "0[S/m]");
+      model.param().set("eps_c", "1");
+      model.param().set("sig_c", "0[S/m]");
+    }
+    // derived quantities (mesh sizes follow the local wavelength)
+    model.param().set("lambda0", "c_const/f0", "Free-space wavelength");
+    model.param().set("n_g", "sqrt(abs(eps_g-1i*sig_g/(2*pi*f0*epsilon0_const)))", "|refractive index| ground");
+    model.param().set("n_c", "sqrt(abs(eps_c-1i*sig_c/(2*pi*f0*epsilon0_const)))", "|refractive index| concrete");
+    model.param().set("h_air", "lambda0/6", "Max element size, air");
+    model.param().set("h_gtop", "lambda0/n_g/5", "Max element size, top ground layer");
+    model.param().set("h_gdeep", "lambda0/n_g/3", "Max element size, deep ground (field attenuated)");
+    model.param().set("h_conc", "min(lambda0/n_c/6, min(t_wall,t_pit)/2)", "Max element size, concrete");
+    model.param().set("h_edge", "a_loop/40", "Max element size on loop edges");
+    model.param().set("z_base", "-pit_on*d_pit", "Floor on which the MRI stands");
+    model.param().set("z_loop", "z_base+h_loop", "Loop centre height");
+    model.param().set("Lp", "L_dom+t_pml", "Outer half-extent incl. PML");
+
+    model.component().create("comp1", true);
+    GeomSequence g = model.component("comp1").geom().create("geom1", 3);
+    g.lengthUnit("m");
+
+    g.selection().create("cselConc", "CumulativeSelection");
+    g.selection().create("cselAirIn", "CumulativeSelection");
+    g.selection().create("cselRebar", "CumulativeSelection");
+
+    // ------------------------------------------------------------ outer domain + PML
+    block(g, "blkOuter", "0", "-Lp", "-(D_g+t_pml)", "Lp", "2*Lp", "D_g+H_air+2*t_pml", null);
+    block(g, "blkInner", "0", "-L_dom", "-D_g", "L_dom", "2*L_dom", "D_g+H_air", null);
+    block(g, "blkGround", "0", "-Lp", "-(D_g+t_pml)", "Lp", "2*Lp", "D_g+t_pml", null);
+    block(g, "blkGtop", "0", "-Lp", "-D_gtop", "Lp", "2*Lp", "D_gtop", null);
+
+    // ------------------------------------------------------------------ room
+    block(g, "blkRoomOut", "0", "-(room_y/2+t_wall)", "-t_wall",
+        "room_x/2+t_wall", "room_y+2*t_wall", "room_z+2*t_wall", "cselConc");
+    block(g, "blkRoomIn", "0", "-room_y/2", "0", "room_x/2", "room_y", "room_z", "cselAirIn");
+
+    // ------------------------------------------------------------------ pit (cases 2, 3)
+    if (caseNo >= 2) {
+      block(g, "blkPitOut", "0", "-(pit_y/2+t_pit)", "-(d_pit+t_pit)",
+          "pit_x/2+t_pit", "pit_y+2*t_pit", "d_pit+t_pit", "cselConc");
+      block(g, "blkPitIn", "0", "-pit_y/2", "-d_pit", "pit_x/2", "pit_y", "d_pit", "cselAirIn");
+    }
+
+    // ------------------------------------------------------------------ loop (half)
+    GeomFeature loop = g.create("polLoop", "Polygon");
+    loop.set("type", "open");
+    loop.set("source", "table");
+    loop.set("table", new String[][]{
+        {"0", "0", "z_loop-a_loop/2"},
+        {"a_loop/2", "0", "z_loop-a_loop/2"},
+        {"a_loop/2", "0", "z_loop+a_loop/2"},
+        {"0", "0", "z_loop+a_loop/2"}});
+    loop.set("selresult", true);
+
+    // ------------------------------------------------------------------ rebar (case 3)
+    if (caseNo == 3) {
+      addRebarGrid(model, g);
+    }
+
+    g.run("fin");
+
+    // ------------------------------------------------------------------ selections
+    SelectionFeature pml = model.component("comp1").selection().create("selPml", "Difference");
+    pml.set("entitydim", 3);
+    pml.set("add", new String[]{"geom1_blkOuter_dom"});
+    pml.set("subtract", new String[]{"geom1_blkInner_dom"});
+    pml.label("PML domains");
+
+    model.component("comp1").coordSystem().create("pml1", "PML");
+    model.component("comp1").coordSystem("pml1").selection().named("selPml");
+
+    // ------------------------------------------------------------------ materials
+    // Later materials override earlier ones on shared domains.
+    material(model, "matAir", "Air", null, "eps_air", "0[S/m]");
+    material(model, "matGround", "Ground", "geom1_blkGround_dom", "eps_g", "sig_g");
+    material(model, "matConc", "Concrete", "geom1_cselConc_dom", "eps_c", "sig_c");
+    material(model, "matAirIn", "Air (room and pit interior)", "geom1_cselAirIn_dom", "eps_air", "0[S/m]");
+
+    // ------------------------------------------------------------------ physics
+    Physics emw = model.component("comp1").physics().create("emw", "ElectromagneticWaves", "geom1");
+    // Default exterior condition is PEC: it backs the PML and is the x = 0 symmetry plane.
+    PhysicsFeature ec = emw.create("ec1", "EdgeCurrent", 1);
+    ec.selection().named("geom1_polLoop_edg");
+    ec.set("I0", "I_loop");
+    ec.label("MRI coil, 1 A loop current");
+    if (caseNo == 3) {
+      // Rebar as thin perfectly conducting wires. At 23.6-123 MHz the skin depth in steel
+      // (sigma 4e6 S/m, mur ~100) is ~5-10 um << bar radius, so the bars behave as good
+      // conductors; mur only changes the small internal impedance. Wire radius is not
+      // represented explicitly (effective radius ~ local mesh size), see docs.
+      PhysicsFeature pecR = emw.create("pecRebar", "PerfectElectricConductor", 1);
+      pecR.selection().named("geom1_cselRebar_edg");
+      pecR.label("Rebar grid (PEC wires)");
+    }
+
+    // ------------------------------------------------------------------ mesh
+    MeshSequence mesh = model.component("comp1").mesh().create("mesh1");
+    mesh.feature("size").set("custom", "on");
+    mesh.feature("size").set("hmax", "h_air");
+    mesh.feature("size").set("hmin", "h_edge/4");
+    mesh.feature("size").set("hgrad", "1.4");
+    MeshFeature ftet = mesh.create("ftet1", "FreeTet");
+    sizeOn(ftet, "szGdeep", 3, "geom1_blkGround_dom", "h_gdeep");
+    sizeOn(ftet, "szGtop", 3, "geom1_blkGtop_dom", "h_gtop");
+    sizeOn(ftet, "szConc", 3, "geom1_cselConc_dom", "h_conc");
+    sizeOn(ftet, "szLoop", 1, "geom1_polLoop_edg", "h_edge");
+    if (caseNo == 3) sizeOn(ftet, "szRebar", 1, "geom1_cselRebar_edg", "s_rebar/4");
+
+    // ------------------------------------------------------------------ study
+    model.study().create("std1");
+    model.study("std1").create("freq", "Frequency");
+    model.study("std1").feature("freq").set("plist", "f0");
+
+    // ------------------------------------------------------------------ receivers
+    double h1 = model.param().evaluate("h_rx1");
+    double h2 = model.param().evaluate("h_rx2");
+    double x0 = model.param().evaluate("x_rx0");
+    double y0 = model.param().evaluate("y_rx0");
+    double rmax = model.param().evaluate("r_max");
+    double dr = model.param().evaluate("dx_rx");
+    String[] expr = {"emw.normE", "emw.normH",
+        "abs(emw.Ex)", "abs(emw.Ey)", "abs(emw.Ez)",
+        "abs(emw.Hx)", "abs(emw.Hy)", "abs(emw.Hz)"};
+
+    String prefix = base + "/results/" + tag;
+    if (!solve) {
+      mesh.run();
+      model.save(prefix + ".mph");
+      return model;
+    }
+
+    model.study("std1").createAutoSequences("all");
+    model.sol("sol1").runAll();
+
+    double[] hs = {h1, h2};
+    for (double h : hs) {
+      String hTag = "h" + (int) Math.round(h) + "m";
+      cutPoints(model, "cpx_" + hTag, line(x0, rmax, dr), "0", h);
+      exportData(model, "expx_" + hTag, "cpx_" + hTag, expr, prefix + "_xline_" + hTag + ".csv");
+      cutPointsY(model, "cpy_" + hTag, line(y0, rmax, dr), h);
+      exportData(model, "expy_" + hTag, "cpy_" + hTag, expr, prefix + "_yline_" + hTag + ".csv");
+    }
+
+    // |E| on the ground-surface-parallel plane at h_rx1 for a quick visual check
+    model.result().create("pgE", "PlotGroup3D");
+    model.result("pgE").label("|E| log10, receiver height 1");
+    model.result("pgE").create("slc1", "Slice");
+    model.result("pgE").feature("slc1").set("expr", "log10(emw.normE)");
+    model.result("pgE").feature("slc1").set("quickplane", "xy");
+    model.result("pgE").feature("slc1").set("quickzmethod", "coord");
+    model.result("pgE").feature("slc1").set("quickz", String.valueOf(h1));
+
+    model.save(prefix + ".mph");
+    return model;
+  }
+
+  // ---------------------------------------------------------------- helpers
+
+  static void block(GeomSequence g, String tag, String x, String y, String z,
+                    String sx, String sy, String sz, String contributeTo) {
+    GeomFeature b = g.create(tag, "Block");
+    b.set("base", "corner");
+    b.set("pos", new String[]{x, y, z});
+    b.set("size", new String[]{sx, sy, sz});
+    b.set("selresult", true);
+    if (contributeTo != null) b.set("contributeto", contributeTo);
+  }
+
+  static void material(Model model, String tag, String label, String sel, String epsr, String sigma) {
+    Material m = model.component("comp1").material().create(tag, "Common");
+    m.label(label);
+    if (sel == null) m.selection().all(); else m.selection().named(sel);
+    m.propertyGroup("def").set("relpermittivity", new String[]{epsr});
+    m.propertyGroup("def").set("relpermeability", new String[]{"1"});
+    m.propertyGroup("def").set("electricconductivity", new String[]{sigma});
+  }
+
+  static void sizeOn(MeshFeature ftet, String tag, int dim, String sel, String hmax) {
+    MeshFeature s = ftet.create(tag, "Size");
+    s.selection().geom("geom1", dim);
+    s.selection().named(sel);
+    s.set("custom", "on");
+    s.set("hmaxactive", true);
+    s.set("hmax", hmax);
+  }
+
+  static double[] line(double start, double stop, double step) {
+    int n = (int) Math.floor((stop - start) / step + 1e-9) + 1;
+    double[] v = new double[n];
+    for (int i = 0; i < n; i++) v[i] = start + i * step;
+    return v;
+  }
+
+  static String join(double[] v) {
+    StringBuilder sb = new StringBuilder();
+    for (int i = 0; i < v.length; i++) {
+      if (i > 0) sb.append(' ');
+      sb.append(v[i]);
+    }
+    return sb.toString();
+  }
+
+  static String repeat(String s, int n) {
+    StringBuilder sb = new StringBuilder();
+    for (int i = 0; i < n; i++) {
+      if (i > 0) sb.append(' ');
+      sb.append(s);
+    }
+    return sb.toString();
+  }
+
+  /** Receivers along x at y = y, z = h. */
+  static void cutPoints(Model model, String tag, double[] xs, String y, double h) {
+    model.result().dataset().create(tag, "CutPoint3D");
+    model.result().dataset(tag).set("data", "dset1");
+    model.result().dataset(tag).set("pointx", join(xs));
+    model.result().dataset(tag).set("pointy", repeat(y, xs.length));
+    model.result().dataset(tag).set("pointz", repeat(String.valueOf(h), xs.length));
+  }
+
+  /** Receivers along y at x = 0 (symmetry plane), z = h. */
+  static void cutPointsY(Model model, String tag, double[] ys, double h) {
+    model.result().dataset().create(tag, "CutPoint3D");
+    model.result().dataset(tag).set("data", "dset1");
+    model.result().dataset(tag).set("pointx", repeat("0", ys.length));
+    model.result().dataset(tag).set("pointy", join(ys));
+    model.result().dataset(tag).set("pointz", repeat(String.valueOf(h), ys.length));
+  }
+
+  static void exportData(Model model, String tag, String data, String[] expr, String file) {
+    model.result().export().create(tag, "Data");
+    model.result().export(tag).set("data", data);
+    model.result().export(tag).set("expr", expr);
+    model.result().export(tag).set("filename", file);
+    model.result().export(tag).set("header", "on");
+    model.result().export(tag).run();
+  }
+
+  /**
+   * Crossed rebar grid at mid-thickness of the pit lining (floor and the walls in the
+   * half model). Lines parallel to y are offset by s/2 from x = 0 so that no bar lies
+   * in the PEC symmetry plane; the grid of the full model is then symmetric.
+   */
+  static void addRebarGrid(Model model, GeomSequence g) {
+    double s = model.param().evaluate("s_rebar");
+    double px = model.param().evaluate("pit_x") / 2 + model.param().evaluate("t_pit") / 2;
+    double py = model.param().evaluate("pit_y") / 2 + model.param().evaluate("t_pit") / 2;
+    double zf = -(model.param().evaluate("d_pit") + model.param().evaluate("t_pit") / 2);
+    double zt = -0.05; // keep bar ends just below the floor-level boundary
+    List<double[][]> bars = new ArrayList<>();
+
+    List<Double> xs = new ArrayList<>();   // x positions of bars parallel to y / z
+    for (double x = s / 2; x < px - 1e-6; x += s) xs.add(x);
+    xs.add(px);
+    List<Double> ys = new ArrayList<>();   // y positions of bars parallel to x / z
+    for (double y = 0; y < py - 1e-6; y += s) { ys.add(y); if (y > 0) ys.add(-y); }
+    ys.add(py); ys.add(-py);
+    List<Double> zs = new ArrayList<>();   // z positions of horizontal wall bars
+    // bottom row is already formed by the floor grid edges
+    for (double z = zf + s; z < zt - 1e-6; z += s) zs.add(z);
+    zs.add(zt);
+
+    // floor grid (z = zf)
+    for (double y : ys) bars.add(new double[][]{{0, y, zf}, {px, y, zf}});
+    for (double x : xs) bars.add(new double[][]{{x, -py, zf}, {x, py, zf}});
+    // end wall x = px: vertical bars at each y, horizontal bars along y at each z
+    for (double y : ys) bars.add(new double[][]{{px, y, zf}, {px, y, zt}});
+    for (double z : zs) bars.add(new double[][]{{px, -py, z}, {px, py, z}});
+    // side walls y = +-py: vertical bars at each x, horizontal bars along x at each z
+    for (double sgn : new double[]{1, -1}) {
+      // corner bar at x = px already belongs to the end wall
+      for (double x : xs) if (x < px - 1e-6) bars.add(new double[][]{{x, sgn * py, zf}, {x, sgn * py, zt}});
+      for (double z : zs) bars.add(new double[][]{{0, sgn * py, z}, {px, sgn * py, z}});
+    }
+
+    int i = 0;
+    for (double[][] b : bars) {
+      GeomFeature p = g.create("rebar" + (i++), "Polygon");
+      p.set("type", "open");
+      p.set("source", "table");
+      p.set("table", b);
+      p.set("contributeto", "cselRebar");
+    }
+  }
+}
