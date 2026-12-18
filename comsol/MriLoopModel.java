@@ -169,20 +169,21 @@ public class MriLoopModel {
     material(model, "matAirIn", "Air (room and pit interior)", "geom1_cselAirIn_dom", "eps_air", "0[S/m]");
 
     // ------------------------------------------------------------------ physics
-    Physics emw = model.component("comp1").physics().create("emw", "ElectromagneticWaves", "geom1");
+    // Physics nodes are addressed by tag (no typed locals: the type names differ between versions)
+    model.component("comp1").physics().create("emw", "ElectromagneticWaves", "geom1");
     // Default exterior condition is PEC: it backs the PML and is the x = 0 symmetry plane.
-    PhysicsFeature ec = emw.create("ec1", "EdgeCurrent", 1);
-    ec.selection().named("geom1_polLoop_edg");
-    ec.set("I0", "I_loop");
-    ec.label("MRI coil, 1 A loop current");
+    model.component("comp1").physics("emw").create("ec1", "EdgeCurrent", 1);
+    model.component("comp1").physics("emw").feature("ec1").selection().named("geom1_polLoop_edg");
+    model.component("comp1").physics("emw").feature("ec1").set("I0", "I_loop");
+    model.component("comp1").physics("emw").feature("ec1").label("MRI coil, 1 A loop current");
     if (caseNo == 3) {
       // Rebar as thin perfectly conducting wires. At 23.6-123 MHz the skin depth in steel
       // (sigma 4e6 S/m, mur ~100) is ~5-10 um << bar radius, so the bars behave as good
       // conductors; mur only changes the small internal impedance. Wire radius is not
       // represented explicitly (effective radius ~ local mesh size), see docs.
-      PhysicsFeature pecR = emw.create("pecRebar", "PerfectElectricConductor", 1);
-      pecR.selection().named("geom1_cselRebar_edg");
-      pecR.label("Rebar grid (PEC wires)");
+      model.component("comp1").physics("emw").create("pecRebar", "PerfectElectricConductor", 1);
+      model.component("comp1").physics("emw").feature("pecRebar").selection().named("geom1_cselRebar_edg");
+      model.component("comp1").physics("emw").feature("pecRebar").label("Rebar grid (PEC wires)");
     }
 
     // ------------------------------------------------------------------ mesh
