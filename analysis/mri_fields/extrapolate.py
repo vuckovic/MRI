@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import glob
 import json
 from dataclasses import dataclass, asdict
 from pathlib import Path
@@ -184,7 +185,12 @@ def main(argv=None):
     ap.add_argument("--outdir", default=None)
     a = ap.parse_args(argv)
     qs = ["normE", "normH"] if a.quantity == "both" else [a.quantity]
-    for fpath in a.files:
+    # Windows shells (PowerShell, cmd) do not expand wildcards for native programs
+    files = []
+    for pat in a.files:
+        hits = sorted(glob.glob(pat))
+        files.extend(hits if hits else [pat])
+    for fpath in files:
         for q in qs:
             s = run_file(fpath, q, (a.fit_from, a.fit_to),
                          a.freq_mhz * 1e6 if a.freq_mhz else None, a.eps_g, a.sig_g, a.outdir)

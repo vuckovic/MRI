@@ -28,7 +28,7 @@ results/                   COMSOL exports and extrapolation outputs
 
 ## Run the COMSOL model (COMSOL 6.x + RF Module)
 
-Step-by-step instructions, including Windows: [docs/RUNNING.md](docs/RUNNING.md).
+Step-by-step instructions: [docs/RUNNING.md](docs/RUNNING.md). Beginner guide for Windows + VS Code + COMSOL 6.4: [docs/WINDOWS_SETUP.md](docs/WINDOWS_SETUP.md).
 
 ```bash
 cd comsol

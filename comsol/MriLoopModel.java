@@ -54,18 +54,25 @@ public class MriLoopModel {
   }
 
   public static void main(String[] args) {
+    run();
+  }
+
+  /**
+   * Entry point for comsolbatch and for File > Open > Compiled Model File (*.class) in the
+   * COMSOL Desktop. Settings come from the environment variables listed above, so the
+   * Desktop must be started from a terminal where they are set.
+   */
+  public static Model run() {
     int caseNo = envInt("MRI_CASE", 1);
     boolean validation = envInt("MRI_VALIDATION", 0) == 1;
     boolean solve = envInt("MRI_SOLVE", 1) == 1;
     String freqs = System.getenv("MRI_FREQS");
     if (freqs == null || freqs.isEmpty()) freqs = "23.6";
+    Model last = null;
     for (String f : freqs.split(",")) {
-      run(caseNo, f.trim(), validation, solve);
+      last = run(caseNo, f.trim(), validation, solve);
     }
-  }
-
-  public static Model run() {
-    return run(1, "23.6", false, true);
+    return last;
   }
 
   public static Model run(int caseNo, String fMHz, boolean validation, boolean solve) {

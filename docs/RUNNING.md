@@ -3,6 +3,8 @@
 Requirements: COMSOL Multiphysics 6.x with the RF Module, about 32 GB RAM for one case at
 23.6 MHz, Python 3.10+ with numpy and matplotlib for the extrapolation.
 
+Windows + VS Code beginners: follow [WINDOWS_SETUP.md](WINDOWS_SETUP.md) instead.
+
 ## 1. Get the code
 
 ```bash
