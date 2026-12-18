@@ -2,7 +2,7 @@
  * MriLoopModel.java
  *
  * Parametric COMSOL Multiphysics (RF Module) model of an MRI RF coil represented as a
- * 1 x 1 m square loop antenna (BJ, 2026-07-18 review) inside a concrete room, radiating
+ * 1 x 1 m square loop antenna (@Jaekel, 2026-07-18 review) inside a concrete room, radiating
  * over lossy ground into the surrounding (urban) environment.
  *
  *   Case 1  ground level: room on the ground, MRI on the room floor (z = 0),

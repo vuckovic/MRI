@@ -2,15 +2,15 @@
 
 Status: model scripted, not yet solved (no COMSOL licence in the build environment).
 Assumptions on case 2 reading, pit size, wall thickness and rebar grid confirmed by Dule
-on 2026-12-18. Basis: Simulation Project Kickoff Brief (2026-12-18), BJ review (2026-07-18), Dule's case
-definitions (2026-12-18). Values marked *assumption* are not given by BJ or Dule and should
+on 2026-12-18. Basis: Simulation Project Kickoff Brief (2026-12-18), @Jaekel review (2026-07-18), Dule's case
+definitions (2026-12-18). Values marked *assumption* are not given by @Jaekel or Dule and should
 be confirmed.
 
 ## 1. Coordinates and conventions
 
 - Ground surface at z = 0, ground for z < 0. Room centred on x = y = 0.
 - Loop: 1 x 1 m square, plane parallel to XZ (normal along y), centred on x = y = 0.
-- Loop centre is `h_loop` = 1 m above the floor the MRI stands on (answers BJ's question
+- Loop centre is `h_loop` = 1 m above the floor the MRI stands on (answers @Jaekel's question
   "centre or lower wire": we use the centre).
 - Distance on the receiver lines = horizontal distance from the loop axis (x = y = 0).
 - x line: y = 0, x = 3 ... 40 m. y line: x = 0, y = 1.8 ... 40 m. Heights 1 m and 2 m above
@@ -28,7 +28,7 @@ be confirmed.
 | Pit lining | | plain concrete | concrete + crossed rebar grid, 0.2 m spacing (confirmed 2026-12-18) |
 
 Reading of case 2: "MRI in a hole 1 m below ground" is taken as the pit floor at 1 m depth
-with the MRI standing on it, so the loop keeps BJ's 1 m height above its floor. If the loop
+with the MRI standing on it, so the loop keeps @Jaekel's 1 m height above its floor. If the loop
 centre itself must be 1 m below ground, set `h_loop` and `d_pit` accordingly (for example
 `d_pit = 2[m]`, `h_loop = 1[m]`) in `comsol/parameters.txt`.
 
@@ -115,10 +115,10 @@ Validation on the analytic free-space field: the power-law extrapolation reprodu
 2. Mesh convergence: rerun with all hmax divided by 1.5, change < 0.5 dB on the lines.
 3. PML check: change `t_pml` and `L_dom` by +20 %, change < 0.5 dB up to 40 m.
 4. Ripple check (brief section 4): ripple amplitude should not grow toward 40 m.
-5. Linearity: 2 A gives exactly +6.02 dB (trivial, but BJ asked).
+5. Linearity: 2 A gives exactly +6.02 dB (trivial, but @Jaekel asked).
 
 ## 8. Open questions
 
-- BJ: confirm loop centre (not lower wire) at 1 m and the distance origin (loop axis).
+- @Jaekel: confirm loop centre (not lower wire) at 1 m and the distance origin (loop axis).
 - Rebar diameter (only relevant if the PEC-edge mesh check is not stable).
 - Should the room itself have an RF shield (see docs/emc_regulatory.md, point 6)?
