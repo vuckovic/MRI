@@ -1,7 +1,8 @@
 # Model specification: MRI coil as a loop antenna (cases 1 to 3)
 
 Status: model scripted, not yet solved (no COMSOL licence in the build environment).
-Basis: Simulation Project Kickoff Brief (2026-12-18), BJ review (2026-07-18), Dule's case
+Assumptions on case 2 reading, pit size, wall thickness and rebar grid confirmed by Dule
+on 2026-12-18. Basis: Simulation Project Kickoff Brief (2026-12-18), BJ review (2026-07-18), Dule's case
 definitions (2026-12-18). Values marked *assumption* are not given by BJ or Dule and should
 be confirmed.
 
@@ -23,8 +24,8 @@ be confirmed.
 | Room (inner) | 6 x 3.6 x 2.4 m on the ground | same | same |
 | MRI floor | room floor, z = 0 | pit floor, z = -1 m | pit floor, z = -1 m |
 | Loop centre | z = +1.0 m | z = 0.0 m | z = 0.0 m |
-| Pit | none | 3 x 2 m inner (*assumption*), 1 m deep, 0.25 m concrete lining | same |
-| Pit lining | | plain concrete | concrete + crossed rebar grid, 0.2 m spacing (*assumption*) |
+| Pit | none | 3 x 2 m inner (confirmed 2026-12-18), 1 m deep, 0.25 m concrete lining | same |
+| Pit lining | | plain concrete | concrete + crossed rebar grid, 0.2 m spacing (confirmed 2026-12-18) |
 
 Reading of case 2: "MRI in a hole 1 m below ground" is taken as the pit floor at 1 m depth
 with the MRI standing on it, so the loop keeps BJ's 1 m height above its floor. If the loop
@@ -40,7 +41,7 @@ centre itself must be 1 m below ground, set `h_loop` and `d_pit` accordingly (fo
 | Concrete | 7 | 0.05 | 1 |
 | Rebar | PEC wires (see 3.1) | | |
 
-Wall, floor and roof thickness 0.25 m (*assumption*).
+Wall, floor and roof thickness 0.25 m (confirmed 2026-12-18).
 
 ### 3.1 Rebar representation (case 3)
 
@@ -119,7 +120,5 @@ Validation on the analytic free-space field: the power-law extrapolation reprodu
 ## 8. Open questions
 
 - BJ: confirm loop centre (not lower wire) at 1 m and the distance origin (loop axis).
-- Dule: pit size (3 x 2 m assumed) and the case 2 reading in section 2.
-- Dule: rebar diameter, spacing and layers (one layer at mid-thickness assumed).
-- Wall thickness 0.25 m assumed for room and pit.
+- Rebar diameter (only relevant if the PEC-edge mesh check is not stable).
 - Should the room itself have an RF shield (see docs/emc_regulatory.md, point 6)?

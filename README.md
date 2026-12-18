@@ -28,6 +28,8 @@ results/                   COMSOL exports and extrapolation outputs
 
 ## Run the COMSOL model (COMSOL 6.x + RF Module)
 
+Step-by-step instructions, including Windows: [docs/RUNNING.md](docs/RUNNING.md).
+
 ```bash
 cd comsol
 comsolcompile MriLoopModel.java
