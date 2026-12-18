@@ -2,7 +2,7 @@
  * MriLoopModel.java
  *
  * Parametric COMSOL Multiphysics (RF Module) model of an MRI RF coil represented as a
- * 1 x 1 m square loop antenna (BJ, 2026-07-18 review) inside a concrete room, radiating
+ * 1 x 1 m square loop antenna (@Jaekel, 2026-07-18 review) inside a concrete room, radiating
  * over lossy ground into the surrounding (urban) environment.
  *
  *   Case 1  ground level: room on the ground, MRI on the room floor (z = 0),
@@ -54,18 +54,25 @@ public class MriLoopModel {
   }
 
   public static void main(String[] args) {
+    run();
+  }
+
+  /**
+   * Entry point for comsolbatch and for File > Open > Compiled Model File (*.class) in the
+   * COMSOL Desktop. Settings come from the environment variables listed above, so the
+   * Desktop must be started from a terminal where they are set.
+   */
+  public static Model run() {
     int caseNo = envInt("MRI_CASE", 1);
     boolean validation = envInt("MRI_VALIDATION", 0) == 1;
     boolean solve = envInt("MRI_SOLVE", 1) == 1;
     String freqs = System.getenv("MRI_FREQS");
     if (freqs == null || freqs.isEmpty()) freqs = "23.6";
+    Model last = null;
     for (String f : freqs.split(",")) {
-      run(caseNo, f.trim(), validation, solve);
+      last = run(caseNo, f.trim(), validation, solve);
     }
-  }
-
-  public static Model run() {
-    return run(1, "23.6", false, true);
+    return last;
   }
 
   public static Model run(int caseNo, String fMHz, boolean validation, boolean solve) {
@@ -162,20 +169,21 @@ public class MriLoopModel {
     material(model, "matAirIn", "Air (room and pit interior)", "geom1_cselAirIn_dom", "eps_air", "0[S/m]");
 
     // ------------------------------------------------------------------ physics
-    Physics emw = model.component("comp1").physics().create("emw", "ElectromagneticWaves", "geom1");
+    // Physics nodes are addressed by tag (no typed locals: the type names differ between versions)
+    model.component("comp1").physics().create("emw", "ElectromagneticWaves", "geom1");
     // Default exterior condition is PEC: it backs the PML and is the x = 0 symmetry plane.
-    PhysicsFeature ec = emw.create("ec1", "EdgeCurrent", 1);
-    ec.selection().named("geom1_polLoop_edg");
-    ec.set("I0", "I_loop");
-    ec.label("MRI coil, 1 A loop current");
+    model.component("comp1").physics("emw").create("ec1", "EdgeCurrent", 1);
+    model.component("comp1").physics("emw").feature("ec1").selection().named("geom1_polLoop_edg");
+    model.component("comp1").physics("emw").feature("ec1").set("I0", "I_loop");
+    model.component("comp1").physics("emw").feature("ec1").label("MRI coil, 1 A loop current");
     if (caseNo == 3) {
       // Rebar as thin perfectly conducting wires. At 23.6-123 MHz the skin depth in steel
       // (sigma 4e6 S/m, mur ~100) is ~5-10 um << bar radius, so the bars behave as good
       // conductors; mur only changes the small internal impedance. Wire radius is not
       // represented explicitly (effective radius ~ local mesh size), see docs.
-      PhysicsFeature pecR = emw.create("pecRebar", "PerfectElectricConductor", 1);
-      pecR.selection().named("geom1_cselRebar_edg");
-      pecR.label("Rebar grid (PEC wires)");
+      model.component("comp1").physics("emw").create("pecRebar", "PerfectElectricConductor", 1);
+      model.component("comp1").physics("emw").feature("pecRebar").selection().named("geom1_cselRebar_edg");
+      model.component("comp1").physics("emw").feature("pecRebar").label("Rebar grid (PEC wires)");
     }
 
     // ------------------------------------------------------------------ mesh

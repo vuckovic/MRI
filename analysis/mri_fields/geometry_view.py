@@ -1,4 +1,4 @@
-"""Model view requested by BJ: room, pit, rebar, loop and receiver lines for each case.
+"""Model view requested by @Jaekel: room, pit, rebar, loop and receiver lines for each case.
 
     python -m mri_fields.geometry_view --outdir ../docs/img
 """

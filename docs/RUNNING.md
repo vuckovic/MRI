@@ -3,6 +3,8 @@
 Requirements: COMSOL Multiphysics 6.x with the RF Module, about 32 GB RAM for one case at
 23.6 MHz, Python 3.10+ with numpy and matplotlib for the extrapolation.
 
+Windows + VS Code beginners: follow [WINDOWS_SETUP.md](WINDOWS_SETUP.md) instead.
+
 ## 1. Get the code
 
 ```bash
@@ -92,7 +94,7 @@ All confirmed by Dule on 2026-12-18 unless noted. Change values there, not in th
 | I_loop | 1 A | Loop current |
 | a_loop | 1 m | Square loop side |
 | h_loop | 1 m | Loop centre above the floor the MRI stands on |
-| room_x, room_y, room_z | 6, 3.6, 2.4 m | Room inner size (BJ) |
+| room_x, room_y, room_z | 6, 3.6, 2.4 m | Room inner size (@Jaekel) |
 | t_wall | 0.25 m | Room wall, floor, roof thickness |
 | pit_x, pit_y | 3, 2 m | Pit inner size (cases 2, 3) |
 | d_pit | 1 m | Pit floor depth below ground; loop centre is then at ground level |
@@ -100,7 +102,7 @@ All confirmed by Dule on 2026-12-18 unless noted. Change values there, not in th
 | s_rebar | 0.2 m | Rebar grid spacing, one layer at mid-thickness (case 3) |
 | eps_g, sig_g | 10, 0.01 S/m | Ground |
 | eps_c, sig_c | 7, 0.05 S/m | Concrete |
-| x_rx0, y_rx0 | 3, 1.8 m | Start of receiver lines (BJ) |
+| x_rx0, y_rx0 | 3, 1.8 m | Start of receiver lines (@Jaekel) |
 | h_rx1, h_rx2 | 1, 2 m | Receiver heights |
 | dx_rx, r_max | 0.25, 40 m | Receiver step and last distance |
 | L_dom, H_air, D_g | 45, 12, 8 m | Physical domain (half-extent, air height, ground depth) |
