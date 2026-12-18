@@ -75,7 +75,21 @@ public class MriLoopModel {
     return last;
   }
 
+  /**
+   * Wraps the model build so that checked exceptions from the COMSOL API (IOException on
+   * loadFile/save, and any others a version declares) do not stop compilation.
+   */
   public static Model run(int caseNo, String fMHz, boolean validation, boolean solve) {
+    try {
+      return build(caseNo, fMHz, validation, solve);
+    } catch (RuntimeException e) {
+      throw e;
+    } catch (Exception e) {
+      throw new RuntimeException("MRI model " + caseNo + " / " + fMHz + " MHz failed: " + e, e);
+    }
+  }
+
+  static Model build(int caseNo, String fMHz, boolean validation, boolean solve) throws Exception {
     String base = root();
     String tag = "case" + caseNo + "_" + fMHz + "MHz" + (validation ? "_val" : "");
     new File(base + "/results").mkdirs();
@@ -250,7 +264,7 @@ public class MriLoopModel {
   // ---------------------------------------------------------------- helpers
 
   static void block(GeomSequence g, String tag, String x, String y, String z,
-                    String sx, String sy, String sz, String contributeTo) {
+                    String sx, String sy, String sz, String contributeTo) throws Exception {
     GeomFeature b = g.create(tag, "Block");
     b.set("base", "corner");
     b.set("pos", new String[]{x, y, z});
@@ -259,7 +273,7 @@ public class MriLoopModel {
     if (contributeTo != null) b.set("contributeto", contributeTo);
   }
 
-  static void material(Model model, String tag, String label, String sel, String epsr, String sigma) {
+  static void material(Model model, String tag, String label, String sel, String epsr, String sigma) throws Exception {
     Material m = model.component("comp1").material().create(tag, "Common");
     m.label(label);
     if (sel == null) m.selection().all(); else m.selection().named(sel);
@@ -268,7 +282,7 @@ public class MriLoopModel {
     m.propertyGroup("def").set("electricconductivity", new String[]{sigma});
   }
 
-  static void sizeOn(MeshFeature ftet, String tag, int dim, String sel, String hmax) {
+  static void sizeOn(MeshFeature ftet, String tag, int dim, String sel, String hmax) throws Exception {
     MeshFeature s = ftet.create(tag, "Size");
     s.selection().geom("geom1", dim);
     s.selection().named(sel);
@@ -303,7 +317,7 @@ public class MriLoopModel {
   }
 
   /** Receivers along x at y = y, z = h. */
-  static void cutPoints(Model model, String tag, double[] xs, String y, double h) {
+  static void cutPoints(Model model, String tag, double[] xs, String y, double h) throws Exception {
     model.result().dataset().create(tag, "CutPoint3D");
     model.result().dataset(tag).set("data", "dset1");
     model.result().dataset(tag).set("pointx", join(xs));
@@ -312,7 +326,7 @@ public class MriLoopModel {
   }
 
   /** Receivers along y at x = 0 (symmetry plane), z = h. */
-  static void cutPointsY(Model model, String tag, double[] ys, double h) {
+  static void cutPointsY(Model model, String tag, double[] ys, double h) throws Exception {
     model.result().dataset().create(tag, "CutPoint3D");
     model.result().dataset(tag).set("data", "dset1");
     model.result().dataset(tag).set("pointx", repeat("0", ys.length));
@@ -320,7 +334,7 @@ public class MriLoopModel {
     model.result().dataset(tag).set("pointz", repeat(String.valueOf(h), ys.length));
   }
 
-  static void exportData(Model model, String tag, String data, String[] expr, String file) {
+  static void exportData(Model model, String tag, String data, String[] expr, String file) throws Exception {
     model.result().export().create(tag, "Data");
     model.result().export(tag).set("data", data);
     model.result().export(tag).set("expr", expr);
@@ -334,7 +348,7 @@ public class MriLoopModel {
    * half model). Lines parallel to y are offset by s/2 from x = 0 so that no bar lies
    * in the PEC symmetry plane; the grid of the full model is then symmetric.
    */
-  static void addRebarGrid(Model model, GeomSequence g) {
+  static void addRebarGrid(Model model, GeomSequence g) throws Exception {
     double s = model.param().evaluate("s_rebar");
     double px = model.param().evaluate("pit_x") / 2 + model.param().evaluate("t_pit") / 2;
     double py = model.param().evaluate("pit_y") / 2 + model.param().evaluate("t_pit") / 2;
