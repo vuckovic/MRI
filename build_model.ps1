@@ -35,6 +35,12 @@ if (-not $bin -or -not (Test-Path (Join-Path $bin "comsolbatch.exe"))) {
 }
 Write-Host "COMSOL : $bin"
 Write-Host "Project: $root"
+# guard against an old copy of the code (MRI-1 had a square loop and a pit)
+$paramFile = Join-Path $root "comsol\parameters.txt"
+if (-not (Select-String -Path $paramFile -Pattern "^d_loop\s" -Quiet)) {
+  throw "comsol\parameters.txt is not the MRI-2 version (no d_loop line). Get the current main branch first."
+}
+Write-Host "Model  : MRI-2 (circular loop, room on ground / level -1)"
 
 $env:MRI_ROOT = $root
 $env:MRI_FREQS = $Freqs
@@ -58,9 +64,11 @@ foreach ($c in $Cases) {
   $logName = "case$c" + $(if ($Validation) { "_val" } else { "" }) + $Tag   # not $tag: PowerShell names ignore case
   $log = Join-Path $root "results\$logName.log"
   Write-Host "`nCase $c  (solve=$($env:MRI_SOLVE), validation=$($env:MRI_VALIDATION))  log: $log"
-  & (Join-Path $bin "comsolbatch.exe") -inputfile $class -batchlog $log
   $first0 = $Freqs.Split(",")[0].Trim()
   $expected = Join-Path $root ("results\case{0}_{1}MHz{2}{3}.mph" -f $c, $first0, $(if ($Validation) { "_val" } else { "" }), $Tag)
+  # remove the previous model first, so a failed build can never leave an old .mph behind
+  if (Test-Path $expected) { Remove-Item $expected -Force }
+  & (Join-Path $bin "comsolbatch.exe") -inputfile $class -batchlog $log
   if ($LASTEXITCODE -ne 0 -or -not (Test-Path $expected)) {
     Write-Host "`n---- last 40 lines of $log ----"
     if (Test-Path $log) { Get-Content $log -Tail 40 } else { Write-Host "(no log file written)" }
