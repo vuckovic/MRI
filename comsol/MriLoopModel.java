@@ -227,7 +227,24 @@ public class MriLoopModel {
     // Default exterior condition is PEC: it backs the PML and is the x = 0 symmetry plane.
     model.component("comp1").physics("emw").create("ec1", "EdgeCurrent", 1);
     model.component("comp1").physics("emw").feature("ec1").selection().named("geom1_polLoop_edg");
-    model.component("comp1").physics("emw").feature("ec1").set("I0", "I_loop");
+    // The property name of the edge current differs between versions: try the known ones.
+    String[] iNames = {"I0", "Ie", "Ie0", "I0e", "Iedge", "I"};
+    boolean iSet = false;
+    for (String n : iNames) {
+      try {
+        model.component("comp1").physics("emw").feature("ec1").set(n, "I_loop");
+        System.out.println("Edge current property name: " + n);
+        iSet = true;
+        break;
+      } catch (Exception e) {
+        // unknown parameter, try the next name
+      }
+    }
+    if (!iSet) {
+      throw new RuntimeException("Edge current: none of " + java.util.Arrays.toString(iNames)
+          + " accepted. Its properties are: "
+          + listProperties(model.component("comp1").physics("emw").feature("ec1")));
+    }
     model.component("comp1").physics("emw").feature("ec1").label("MRI coil, 1 A loop current");
     if (caseNo == 3) {
       // Rebar as thin perfectly conducting wires. At 23.6-123 MHz the skin depth in steel
@@ -287,7 +304,18 @@ public class MriLoopModel {
       exportData(model, "expy_" + hTag, "cpy_" + hTag, expr, prefix + "_yline_" + hTag + ".csv");
     }
 
-    // |E| on the ground-surface-parallel plane at h_rx1 for a quick visual check
+    // |E| on the ground-surface-parallel plane at h_rx1 for a quick visual check (optional)
+    try {
+      addSlicePlot(model, h1);
+    } catch (Exception e) {
+      System.out.println("Note: slice plot not created (" + e.getMessage() + ")");
+    }
+
+    model.save(prefix + ".mph");
+    return model;
+  }
+
+  static void addSlicePlot(Model model, double h1) throws Exception {
     model.result().create("pgE", "PlotGroup3D");
     model.result("pgE").label("|E| log10, receiver height 1");
     model.result("pgE").create("slc1", "Slice");
@@ -295,9 +323,21 @@ public class MriLoopModel {
     model.result("pgE").feature("slc1").set("quickplane", "xy");
     model.result("pgE").feature("slc1").set("quickzmethod", "coord");
     model.result("pgE").feature("slc1").set("quickz", String.valueOf(h1));
+  }
 
-    model.save(prefix + ".mph");
-    return model;
+  /** Names of a feature's properties, via reflection (for error messages only). */
+  static String listProperties(Object feature) {
+    try {
+      for (java.lang.reflect.Method m : feature.getClass().getMethods()) {
+        if (m.getName().equals("properties") && m.getParameterCount() == 0) {
+          m.setAccessible(true);
+          return java.util.Arrays.toString((String[]) m.invoke(feature));
+        }
+      }
+    } catch (Exception e) {
+      return "(could not list: " + e + ")";
+    }
+    return "(could not list)";
   }
 
   // ---------------------------------------------------------------- helpers
@@ -378,7 +418,6 @@ public class MriLoopModel {
     model.result().export(tag).set("data", data);
     model.result().export(tag).set("expr", expr);
     model.result().export(tag).set("filename", file);
-    model.result().export(tag).set("header", "on");
     model.result().export(tag).run();
   }
 
