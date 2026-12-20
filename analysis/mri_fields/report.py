@@ -1,6 +1,6 @@
 """Summarise a set of COMSOL runs: validation, decay exponents, case ratios, 100 m extrapolation.
 
-    python -m mri_fields.report results/m1_23p6MHz --freq-mhz 23.6 --outdir results/m1_23p6MHz/report
+    python -m mri_fields.report results/m2_23p6MHz --freq-mhz 23.6 --outdir results/m2_23p6MHz/report
 """
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ from .extrapolate import distance_along_line, extrapolate, numerical_distance, r
 
 LINES = ["xline_h1m", "xline_h2m", "yline_h1m", "yline_h2m"]
 QUANT = {"normE": ("|E|", "V/m", "dB(uV/m)"), "normH": ("|H|", "A/m", "dB(uA/m)")}
-CASE_LABEL = {1: "Case 1: room on ground", 2: "Case 2: concrete pit", 3: "Case 3: reinforced pit"}
+CASE_LABEL = {1: "Case 1: room on ground", 2: "Case 2: room on level -1", 3: "Case 3: level -1, rebar walls"}
 COLORS = {1: "#1f4e79", 2: "#c55a11", 3: "#548235", 0: "#7f7f7f"}
 
 
@@ -97,7 +97,7 @@ def main(argv=None):
                 ax.loglog(rr, ref[q], color=COLORS[0], lw=1, ls=":", label="free space (no ground, no room)")
             ax.axvspan(40, 100, color="#f2f2f2", zorder=0)
             ax.text(42, ax.get_ylim()[0] * 1.5, "extrapolated", fontsize=8, color="#595959")
-            ax.set_xlabel("horizontal distance from loop axis (m)")
+            ax.set_xlabel("horizontal distance from loop centre (m)")
             ax.set_ylabel(f"{name} ({unit}) at 1 A")
             ax.grid(True, which="both", alpha=0.3)
             ax.legend(fontsize=7, frameon=False, loc="lower left")
@@ -157,11 +157,11 @@ def case_figures(folder, reference, out, f, window, plt):
                             ax.loglog(distance_along_line(ref), ref[q], color=COLORS[0], lw=1, ls=":",
                                       label="free space, height 1 m")
                 ax.axvspan(40, 100, color="#f2f2f2", zorder=0)
-                ax.set_xlabel("horizontal distance from loop axis (m)")
+                ax.set_xlabel("horizontal distance from loop centre (m)")
                 ax.set_ylabel(f"{name} ({unit}) at 1 A")
                 ax.grid(True, which="both", alpha=0.3)
                 ax.legend(fontsize=7, frameon=False, loc="lower left")
-                where = "x line (loop plane)" if line == "xline" else "y line (loop axis)"
+                where = "x line (loop axis)" if line == "xline" else "y line (loop plane)"
                 ax.set_title(f"{name}, {where}", fontsize=10)
         fig.suptitle(f"{CASE_LABEL[c]}, {f:g} MHz, 1 A (shaded grey: extrapolated 40 to 100 m)", fontsize=11)
         fig.tight_layout()

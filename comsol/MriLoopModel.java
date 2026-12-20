@@ -2,23 +2,27 @@
  * MriLoopModel.java
  *
  * Parametric COMSOL Multiphysics (RF Module) model of an MRI RF coil represented as a
- * 1 x 1 m square loop antenna (@Jaekel, 2026-07-18 review) inside a concrete room, radiating
- * over lossy ground into the surrounding (urban) environment.
+ * circular loop antenna (diameter d_loop = 0.7 m) inside a concrete room, radiating over
+ * lossy ground into the surrounding (urban) environment. Milestone MRI-2 (2026-12-20).
  *
- *   Case 1  ground level: room on the ground, MRI on the room floor (z = 0),
- *           loop centre h_loop = 1 m above the floor.
- *   Case 2  MRI stands in a concrete-lined pit in the middle of the room, pit floor
- *           d_pit = 1 m below ground level, loop centre h_loop above the pit floor.
- *   Case 3  as case 2, but the pit lining is reinforced concrete: a crossed steel rebar
- *           grid (spacing s_rebar) at mid-thickness of the lining.
+ *   Case 1  room on ground level: inner floor at z = 0, concrete walls, floor and ceiling.
+ *   Case 2  the whole room on level -1, below ground: ceiling slab flush with the ground
+ *           (d_cover = 0), inner floor at -(d_cover + t_wall + room_z) = -2.65 m, soil
+ *           around the room.
+ *   Case 3  as case 2, with a crossed steel rebar grid (spacing s_rebar) at mid-thickness of
+ *           all walls, the floor slab and the ceiling slab.
+ *   In every case the loop centre is h_loop = 1 m above the room's inner floor.
  *
- * Coordinates: ground surface z = 0, room centred on x = y = 0, loop plane parallel to XZ
- * (loop normal = y). Receivers: line along x (y = 0) from x = 3 m and line along y
- * (x = 0) from y = 1.8 m, at 1 m and 2 m above ground, up to r_max = 40 m.
+ * Coordinates: ground surface z = 0, room centred on x = y = 0 with its long side along x.
+ * The loop is vertical, in the plane x = 0, with its axis (the scanner bore) along x.
+ * Receivers: x line (y = 0, along the loop axis) from x = 3 m and y line (x = 0, in the loop
+ * plane) from y = 1.8 m, at 1 m and 2 m above ground, up to r_max = 40 m.
  *
- * Symmetry: the loop current is odd under x -> -x, so x = 0 is a perfect electric
- * conductor (PEC) plane. Only x >= 0 is modelled (half model). This is exact for the
- * symmetric geometry and halves the problem size.
+ * Symmetry: the loop current is odd under y -> -y, so y = 0 is a perfect electric
+ * conductor (PEC) plane. Only y >= 0 is modelled (half model). This is exact for the
+ * symmetric geometry and halves the problem size. The circle is built from n_loop straight
+ * segments (72: the chord deviates from the circle by 0.3 mm); the Python reference uses the
+ * same polygon.
  *
  * Build / run (COMSOL 6.x with RF Module):
  *   comsolcompile MriLoopModel.java
@@ -144,7 +148,7 @@ public class MriLoopModel {
     // ------------------------------------------------------------------ parameters
     model.param().loadFile(base + "/comsol/parameters.txt");
     model.param().set("f0", fMHz + "[MHz]");
-    model.param().set("pit_on", caseNo >= 2 ? "1" : "0");
+    model.param().set("buried_on", caseNo >= 2 ? "1" : "0");
     model.param().set("rebar_on", caseNo == 3 ? "1" : "0");
     if (validation) {
       model.param().set("eps_g", "1");
@@ -159,10 +163,12 @@ public class MriLoopModel {
     model.param().set("h_air", "lambda0/6", "Max element size, air");
     model.param().set("h_gtop", "lambda0/n_g/5", "Max element size, top ground layer");
     model.param().set("h_gdeep", "lambda0/n_g/3", "Max element size, deep ground (field attenuated)");
-    model.param().set("h_conc", "min(lambda0/n_c/6, min(t_wall,t_pit)/2)", "Max element size, concrete");
-    model.param().set("h_edge", "a_loop/40", "Max element size on loop edges");
-    model.param().set("z_base", "-pit_on*d_pit", "Floor on which the MRI stands");
-    model.param().set("z_loop", "z_base+h_loop", "Loop centre height");
+    model.param().set("h_conc", "min(lambda0/n_c/6, t_wall/2)", "Max element size, concrete");
+    model.param().set("r_loop", "d_loop/2", "Loop radius");
+    model.param().set("h_rebar", "w_rebar", "Max element size on rebar strips (case 3)");
+    model.param().set("h_edge", "pi*d_loop/80", "Max element size on loop edges");
+    model.param().set("z_fin", "-buried_on*(d_cover+t_wall+room_z)", "Room inner floor (MRI stands on it)");
+    model.param().set("z_loop", "z_fin+h_loop", "Loop centre height");
     model.param().set("Lp", "L_dom+t_pml", "Outer half-extent incl. PML");
     String overrides = env("MRI_OVERRIDES");
     if (overrides != null && !overrides.trim().isEmpty()) {
@@ -185,38 +191,40 @@ public class MriLoopModel {
     g.selection().create("cselPml", "CumulativeSelection");
 
     // ------------------------------------------------------------ outer domain + PML
-    block(g, "blkOuter", "0", "-Lp", "-(D_g+t_pml)", "Lp", "2*Lp", "D_g+H_air+2*t_pml", null);
-    block(g, "blkInner", "0", "-L_dom", "-D_g", "L_dom", "2*L_dom", "D_g+H_air", null);
-    // PML: five slabs around the physical box (no layer on the x = 0 symmetry plane)
-    block(g, "pmlXp", "L_dom", "-Lp", "-(D_g+t_pml)", "t_pml", "2*Lp", "D_g+H_air+2*t_pml", "cselPml");
-    block(g, "pmlYp", "0", "L_dom", "-(D_g+t_pml)", "Lp", "t_pml", "D_g+H_air+2*t_pml", "cselPml");
-    block(g, "pmlYm", "0", "-Lp", "-(D_g+t_pml)", "Lp", "t_pml", "D_g+H_air+2*t_pml", "cselPml");
-    block(g, "pmlZp", "0", "-Lp", "H_air", "Lp", "2*Lp", "t_pml", "cselPml");
-    block(g, "pmlZm", "0", "-Lp", "-(D_g+t_pml)", "Lp", "2*Lp", "t_pml", "cselPml");
-    block(g, "blkGround", "0", "-Lp", "-(D_g+t_pml)", "Lp", "2*Lp", "D_g+t_pml", null);
-    block(g, "blkGtop", "0", "-Lp", "-D_gtop", "Lp", "2*Lp", "D_gtop", null);
+    // Half model y >= 0; y = 0 is the PEC symmetry plane.
+    block(g, "blkOuter", "-Lp", "0", "-(D_g+t_pml)", "2*Lp", "Lp", "D_g+H_air+2*t_pml", null);
+    block(g, "blkInner", "-L_dom", "0", "-D_g", "2*L_dom", "L_dom", "D_g+H_air", null);
+    // PML: five slabs around the physical box (no layer on the y = 0 symmetry plane)
+    block(g, "pmlXp", "L_dom", "0", "-(D_g+t_pml)", "t_pml", "Lp", "D_g+H_air+2*t_pml", "cselPml");
+    block(g, "pmlXm", "-Lp", "0", "-(D_g+t_pml)", "t_pml", "Lp", "D_g+H_air+2*t_pml", "cselPml");
+    block(g, "pmlYp", "-Lp", "L_dom", "-(D_g+t_pml)", "2*Lp", "t_pml", "D_g+H_air+2*t_pml", "cselPml");
+    block(g, "pmlZp", "-Lp", "0", "H_air", "2*Lp", "Lp", "t_pml", "cselPml");
+    block(g, "pmlZm", "-Lp", "0", "-(D_g+t_pml)", "2*Lp", "Lp", "t_pml", "cselPml");
+    block(g, "blkGround", "-Lp", "0", "-(D_g+t_pml)", "2*Lp", "Lp", "D_g+t_pml", null);
+    block(g, "blkGtop", "-Lp", "0", "-D_gtop", "2*Lp", "Lp", "D_gtop", null);
 
     // ------------------------------------------------------------------ room
-    block(g, "blkRoomOut", "0", "-(room_y/2+t_wall)", "-t_wall",
-        "room_x/2+t_wall", "room_y+2*t_wall", "room_z+2*t_wall", "cselConc");
-    block(g, "blkRoomIn", "0", "-room_y/2", "0", "room_x/2", "room_y", "room_z", "cselAirIn");
+    // Concrete shell (walls, floor slab, ceiling slab) and air interior. Case 1: inner floor
+    // at z = 0, floor slab in the ground. Cases 2, 3: the whole room below ground.
+    block(g, "blkRoomOut", "-(room_x/2+t_wall)", "0", "z_fin-t_wall",
+        "room_x+2*t_wall", "room_y/2+t_wall", "room_z+2*t_wall", "cselConc");
+    block(g, "blkRoomIn", "-room_x/2", "0", "z_fin", "room_x", "room_y/2", "room_z", "cselAirIn");
 
-    // ------------------------------------------------------------------ pit (cases 2, 3)
-    if (caseNo >= 2) {
-      block(g, "blkPitOut", "0", "-(pit_y/2+t_pit)", "-(d_pit+t_pit)",
-          "pit_x/2+t_pit", "pit_y+2*t_pit", "d_pit+t_pit", "cselConc");
-      block(g, "blkPitIn", "0", "-pit_y/2", "-d_pit", "pit_x/2", "pit_y", "d_pit", "cselAirIn");
+    // ------------------------------------------------------------------ loop (half circle)
+    // Vertical circle in the plane x = 0, axis along x, from the bottom point (y = 0) through
+    // y = r_loop to the top point (y = 0). Both ends meet the y = 0 PEC plane at right angles.
+    int nLoop = (int) Math.round(model.param().evaluate("n_loop"));
+    if (nLoop < 8 || nLoop % 2 != 0) throw new RuntimeException("n_loop must be even and >= 8");
+    int nHalf = nLoop / 2;
+    String[][] pts = new String[nHalf + 1][];
+    for (int i = 0; i <= nHalf; i++) {
+      String th = "(-pi/2+" + i + "*pi/" + nHalf + ")";
+      pts[i] = new String[]{"0", i == 0 || i == nHalf ? "0" : "r_loop*cos" + th, "z_loop+r_loop*sin" + th};
     }
-
-    // ------------------------------------------------------------------ loop (half)
     GeomFeature loop = g.create("polLoop", "Polygon");
     loop.set("type", "open");
     loop.set("source", "table");
-    loop.set("table", new String[][]{
-        {"0", "0", "z_loop-a_loop/2"},
-        {"a_loop/2", "0", "z_loop-a_loop/2"},
-        {"a_loop/2", "0", "z_loop+a_loop/2"},
-        {"0", "0", "z_loop+a_loop/2"}});
+    loop.set("table", pts);
     loop.set("selresult", true);
 
     // ------------------------------------------------------------------ rebar (case 3)
@@ -244,12 +252,12 @@ public class MriLoopModel {
     material(model, "matAir", "Air", null, "eps_air", "0[S/m]");
     material(model, "matGround", "Ground", "geom1_blkGround_dom", "eps_g", "sig_g");
     material(model, "matConc", "Concrete", "geom1_cselConc_dom", "eps_c", "sig_c");
-    material(model, "matAirIn", "Air (room and pit interior)", "geom1_cselAirIn_dom", "eps_air", "0[S/m]");
+    material(model, "matAirIn", "Air (room interior)", "geom1_cselAirIn_dom", "eps_air", "0[S/m]");
 
     // ------------------------------------------------------------------ physics
     // Physics nodes are addressed by tag (no typed locals: the type names differ between versions)
     model.component("comp1").physics().create("emw", "ElectromagneticWaves", "geom1");
-    // Default exterior condition is PEC: it backs the PML and is the x = 0 symmetry plane.
+    // Default exterior condition is PEC: it backs the PML and is the y = 0 symmetry plane.
     model.component("comp1").physics("emw").create("ec1", "EdgeCurrent", 1);
     model.component("comp1").physics("emw").feature("ec1").selection().named("geom1_polLoop_edg");
     // The property name of the edge current differs between versions: try the known ones.
@@ -270,7 +278,7 @@ public class MriLoopModel {
           + " accepted. Its properties are: "
           + listProperties(model.component("comp1").physics("emw").feature("ec1")));
     }
-    model.component("comp1").physics("emw").feature("ec1").label("MRI coil, 1 A loop current");
+    model.component("comp1").physics("emw").feature("ec1").label("MRI coil, circular loop, 1 A");
     if (caseNo == 3) {
       // Rebar as thin perfectly conducting strips (w = 4 x bar radius, see addRebarGrid).
       // At 23.6-123 MHz the skin depth in steel (sigma 4e6 S/m, mur ~100) is ~5-10 um << bar
@@ -293,7 +301,7 @@ public class MriLoopModel {
     sizeOn(ftet, "szGtop", 3, "geom1_blkGtop_dom", "h_gtop");
     sizeOn(ftet, "szConc", 3, "geom1_cselConc_dom", "h_conc");
     sizeOn(ftet, "szLoop", 1, "geom1_polLoop_edg", "h_edge");
-    if (caseNo == 3) sizeOn(ftet, "szRebar", 2, "selRebar", "w_rebar");
+    if (caseNo == 3) sizeOn(ftet, "szRebar", 2, "selRebar", "h_rebar");
 
     // ------------------------------------------------------------------ study
     model.study().create("std1");
@@ -442,7 +450,7 @@ public class MriLoopModel {
     return sb.toString();
   }
 
-  /** Receivers along x at y = y, z = h. */
+  /** Receivers along x (loop axis) at y = y, z = h. On the y = 0 PEC plane: Ey, Hx, Hz only. */
   static void cutPoints(Model model, String tag, double[] xs, String y, double h) throws Exception {
     model.result().dataset().create(tag, "CutPoint3D");
     model.result().dataset(tag).set("data", "dset1");
@@ -451,7 +459,7 @@ public class MriLoopModel {
     model.result().dataset(tag).set("pointz", repeat(String.valueOf(h), xs.length));
   }
 
-  /** Receivers along y at x = 0 (symmetry plane), z = h. */
+  /** Receivers along y at x = 0 (the loop plane), z = h. */
   static void cutPointsY(Model model, String tag, double[] ys, double h) throws Exception {
     model.result().dataset().create(tag, "CutPoint3D");
     model.result().dataset(tag).set("data", "dset1");
@@ -468,49 +476,69 @@ public class MriLoopModel {
     model.result().export(tag).run();
   }
 
+  /** Mid-thickness planes of the room shell: {px, py, zf, zc} (end walls at x = +-px). */
+  static double[] rebarPlanes(Model model) {
+    double t = model.param().evaluate("t_wall");
+    double zfin = model.param().evaluate("z_fin");
+    return new double[]{
+        model.param().evaluate("room_x") / 2 + t / 2,
+        model.param().evaluate("room_y") / 2 + t / 2,
+        zfin - t / 2,
+        zfin + model.param().evaluate("room_z") + t / 2};
+  }
+
+  /** n + 1 evenly spaced positions from a to b, spacing as close to s as possible. */
+  static List<Double> span(double a, double b, double s) {
+    int n = Math.max(1, (int) Math.round((b - a) / s));
+    List<Double> v = new ArrayList<>();
+    for (int i = 0; i <= n; i++) v.add(a + (b - a) * i / n);
+    return v;
+  }
+
   /**
-   * Crossed rebar grid at mid-thickness of the pit lining (floor and walls of the half model),
-   * built as thin flat strips in work planes. The strips get a PEC boundary condition: COMSOL
-   * 6.4 has no PEC on edges in Electromagnetic Waves. A flat strip of width w is electrically
-   * equivalent to a round wire of radius w/4, so w_rebar = 4 x bar radius. Bars parallel to y
-   * are offset by s/2 from x = 0 so that none lies in the PEC symmetry plane.
+   * Crossed rebar grid at mid-thickness of every face of the room shell (both end walls, the
+   * side wall y = py, the floor slab and the ceiling slab of the half model), built as thin
+   * flat strips in work planes. The strips get a PEC boundary condition: COMSOL 6.4 has no PEC
+   * on edges in Electromagnetic Waves. A flat strip of width w is electrically equivalent to a
+   * round wire of radius w/4, so w_rebar = 4 x bar radius. The grid on each face includes the
+   * face's edges, so the faces are joined at the corners (tied cage). Bars parallel to x are
+   * placed at y = step/2, 3 step/2, ... so that none lies in the y = 0 PEC symmetry plane;
+   * bars parallel to y end on that plane at right angles (they continue in the mirror half).
    */
   static void addRebarGrid(Model model, GeomSequence g) throws Exception {
     double s = model.param().evaluate("s_rebar");
     double w = model.param().evaluate("w_rebar");
-    double px = model.param().evaluate("pit_x") / 2 + model.param().evaluate("t_pit") / 2;
-    double py = model.param().evaluate("pit_y") / 2 + model.param().evaluate("t_pit") / 2;
-    double zf = -(model.param().evaluate("d_pit") + model.param().evaluate("t_pit") / 2);
-    double zt = -0.05; // keep bar ends just below the floor-level boundary
+    double[] pl = rebarPlanes(model);
+    double px = pl[0], py = pl[1], zf = pl[2], zc = pl[3];
 
-    List<Double> xs = new ArrayList<>();   // x positions of bars parallel to y / z
-    for (double x = s / 2; x < px - 1e-6; x += s) xs.add(x);
-    xs.add(px);
-    List<Double> ys = new ArrayList<>();   // y positions of bars parallel to x / z
-    for (double y = 0; y < py - 1e-6; y += s) { ys.add(y); if (y > 0) ys.add(-y); }
-    ys.add(py); ys.add(-py);
-    List<Double> zs = new ArrayList<>();   // z positions of horizontal wall bars
-    for (double z = zf + s; z < zt - 1e-6; z += s) zs.add(z);
-    zs.add(zt);
+    List<Double> xs = span(-px, px, s);                     // bars across x (parallel to y / z)
+    int ky = Math.max(0, (int) Math.round(py / s - 0.5));
+    double sy = py / (ky + 0.5);
+    List<Double> ys = new ArrayList<>();                    // bars across y (parallel to x / z)
+    for (int j = 0; j <= ky; j++) ys.add(sy * (j + 0.5));   // last one is py (the side wall)
+    List<Double> zs = span(zf, zc, s);                      // horizontal wall bars
 
-    // floor, plane xy at z = zf (local u = x, v = y)
-    List<double[]> floor = new ArrayList<>();
-    for (double y : ys) floor.add(new double[]{0, y - w / 2, px, w});
-    for (double x : xs) floor.add(new double[]{x - w / 2, -py, w, 2 * py});
-    workPlaneStrips(g, "wpRebarFloor", "xy", "quickz", zf, floor);
+    // floor and ceiling, plane xy (local u = x, v = y)
+    List<double[]> slab = new ArrayList<>();
+    for (double y : ys) slab.add(new double[]{-px, y - w / 2, 2 * px, w});
+    for (double x : xs) slab.add(new double[]{x - w / 2, 0, w, py});
+    workPlaneStrips(g, "wpRebarFloor", "xy", "quickz", zf, slab);
+    workPlaneStrips(g, "wpRebarCeil", "xy", "quickz", zc, slab);
 
-    // end wall, plane yz at x = px (local u = y, v = z)
+    // end walls, plane yz at x = +-px (local u = y, v = z)
     List<double[]> end = new ArrayList<>();
-    for (double y : ys) end.add(new double[]{y - w / 2, zf, w, zt - zf});
-    for (double z : zs) end.add(new double[]{-py, z - w / 2, 2 * py, w});
-    workPlaneStrips(g, "wpRebarEnd", "yz", "quickx", px, end);
+    for (double y : ys) end.add(new double[]{y - w / 2, zf, w, zc - zf});
+    for (double z : zs) end.add(new double[]{0, z - w / 2, py, w});
+    workPlaneStrips(g, "wpRebarEndP", "yz", "quickx", px, end);
+    workPlaneStrips(g, "wpRebarEndM", "yz", "quickx", -px, end);
 
-    // side walls, plane zx at y = +-py (local u = z, v = x)
+    // side wall, plane zx at y = py (local u = z, v = x)
     List<double[]> side = new ArrayList<>();
-    for (double x : xs) if (x < px - 1e-6) side.add(new double[]{zf, x - w / 2, zt - zf, w});
-    for (double z : zs) side.add(new double[]{z - w / 2, 0, w, px});
-    workPlaneStrips(g, "wpRebarSideP", "zx", "quicky", py, side);
-    workPlaneStrips(g, "wpRebarSideM", "zx", "quicky", -py, side);
+    for (double x : xs) side.add(new double[]{zf, x - w / 2, zc - zf, w});
+    for (double z : zs) side.add(new double[]{z - w / 2, -px, w, 2 * px});
+    workPlaneStrips(g, "wpRebarSide", "zx", "quicky", py, side);
+    System.out.println("Rebar: " + xs.size() + " x " + ys.size() + " x " + zs.size()
+        + " bar positions (x, y, z), spacing about " + s + " m");
   }
 
   /** Rectangles {u0, v0, du, dv} in a work plane, embedded as faces in 3D. */
@@ -529,17 +557,17 @@ public class MriLoopModel {
     }
   }
 
-  /** Boundary selection of the rebar strips: thin boxes around the four grid planes. */
+  /** Boundary selection of the rebar strips: thin boxes around the five grid planes. */
   static void rebarSelection(Model model) throws Exception {
-    double px = model.param().evaluate("pit_x") / 2 + model.param().evaluate("t_pit") / 2;
-    double py = model.param().evaluate("pit_y") / 2 + model.param().evaluate("t_pit") / 2;
-    double zf = -(model.param().evaluate("d_pit") + model.param().evaluate("t_pit") / 2);
+    double[] pl = rebarPlanes(model);
+    double px = pl[0], py = pl[1], zf = pl[2], zc = pl[3];
     double e = 1e-4, big = 100;
     double[][] boxes = {
-        {-big, big, -big, big, zf - e, zf + e},     // floor
-        {px - e, px + e, -big, big, -big, big},     // end wall
-        {-big, big, py - e, py + e, -big, big},     // side wall +y
-        {-big, big, -py - e, -py + e, -big, big}};  // side wall -y
+        {-big, big, -big, big, zf - e, zf + e},     // floor slab
+        {-big, big, -big, big, zc - e, zc + e},     // ceiling slab
+        {px - e, px + e, -big, big, -big, big},     // end wall +x
+        {-px - e, -px + e, -big, big, -big, big},   // end wall -x
+        {-big, big, py - e, py + e, -big, big}};    // side wall +y
     String[] names = new String[boxes.length];
     String[] keys = {"xmin", "xmax", "ymin", "ymax", "zmin", "zmax"};
     for (int b = 0; b < boxes.length; b++) {

@@ -45,7 +45,7 @@ def read_comsol_csv(path: str | Path) -> dict[str, np.ndarray]:
 
 
 def distance_along_line(d: dict[str, np.ndarray]) -> np.ndarray:
-    """Horizontal distance from the loop centre axis (x = y = 0)."""
+    """Horizontal distance from the loop centre (x = y = 0)."""
     return np.hypot(d["x"], d["y"])
 
 
@@ -163,7 +163,7 @@ def _plot(r, F, fits, r_out, est, quantity, png, title):
                "power_exp": f"power·exp, n = {fits[1].n:.2f}, α = {fits[1].alpha:.3g}/m",
                "bound_1_over_r": "1/r upper bound"}[k]
         ax.loglog(r_out, v, ls, color=c, lw=1.4, label=lab)
-    ax.set_xlabel("distance from loop axis (m)")
+    ax.set_xlabel("distance from loop centre (m)")
     ax.set_ylabel(f"|{quantity[-1]}| ({unit}) at 1 A")
     ax.set_title(title, fontsize=10)
     ax.grid(True, which="both", alpha=0.3)

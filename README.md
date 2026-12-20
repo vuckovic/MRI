@@ -1,17 +1,19 @@
 # MRI in the urban environment: EMC field simulation
 
-COMSOL Multiphysics (RF Module) model of an MRI RF coil, represented as a 1 x 1 m square
-loop antenna carrying 1 A (B. Jaekel's specification), inside a concrete room over lossy
-ground. The model computes |E| and |H| along receiver lines up to 40 m; a Python step
+COMSOL Multiphysics (RF Module) model of an MRI RF coil, represented as a circular loop
+antenna (0.7 m diameter, axis along the bore) carrying 1 A, inside a concrete room over lossy
+ground. Current setup: milestone MRI-2 (2026-12-20). MRI-1 (square loop, MRI in a pit) is
+kept in git history and `results/m1_23p6MHz/`. The model computes |E| and |H| along receiver lines up to 40 m; a Python step
 extrapolates the result to 100 m.
 
 | Case | Description | `MRI_CASE` |
 |---|---|---|
-| 1 | Room on the ground, MRI on the room floor, loop centre 1 m above floor | 1 |
-| 2 | MRI in a concrete-lined pit in the middle of the room, pit floor 1 m below ground | 2 |
-| 3 | As case 2, pit lining in reinforced concrete (crossed steel rebar grid) | 3 |
+| 1 | Room on ground level, concrete walls, floor and ceiling; loop centre 1 m above floor | 1 |
+| 2 | Whole room on level -1: ceiling slab flush with the ground, inner floor at -2.65 m | 2 |
+| 3 | As case 2, rebar grid (0.2 m) in all walls, the floor and the ceiling | 3 |
 
 ![Case 1](docs/img/model_view_case1.png)
+![Case 3](docs/img/model_view_case3.png)
 
 ## Layout
 
