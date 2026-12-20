@@ -45,19 +45,18 @@ Wall, floor and roof thickness 0.25 m (confirmed 2026-12-18).
 
 ### 3.1 Rebar representation (case 3)
 
-The bars are modelled as perfectly conducting edges (thin wires) at mid-thickness of the
-pit lining, connected at every crossing (tied/welded mesh). Justification: at 23.6 to 123 MHz
-the skin depth in steel (sigma about 4e6 S/m, mur 50 to 200) is about 5 to 15 um, far below
-any bar radius, so the bars carry current only at their surface and behave as good
-conductors. The steel permeability then mainly changes the small internal impedance (loss),
-not the shielding. This resolves brief issue 4 for the shielding question, but the losses
-are not represented.
+The bars are modelled as thin flat strips with a perfect electric conductor (PEC) boundary
+condition, at mid-thickness of the pit lining, joined at every crossing (tied/welded mesh).
+COMSOL 6.4 offers no PEC on bare edges in Electromagnetic Waves, so strips are used. A flat
+strip of width w is electrically equivalent to a round wire of radius w/4; `w_rebar = 0.03 m`
+represents bars of 7.5 mm radius (15 mm bars). Strip faces are meshed with elements of size w.
 
-Limitation: an edge PEC has no explicit radius; its effective radius is set by the local mesh
-(about 0.1 to 0.2 of the element size, here 0.05 m elements so about 5 to 10 mm, similar to
-real bars). A mesh-convergence check on case 3 is required before quoting shielding values.
-If it is not stable, the next step is thin cylinders (r = 6 to 8 mm) with an impedance boundary
-condition, or a homogenised wire-grid sheet impedance.
+Why PEC is adequate: at 23.6 to 123 MHz the skin depth in steel (sigma about 4e6 S/m, mur 50
+to 200) is about 5 to 15 um, far below any bar radius, so the bars carry current only at their
+surface and behave as good conductors. The steel permeability mainly changes the small
+internal impedance (loss), not the shielding. Losses are not represented.
+
+A mesh-convergence check on case 3 is still required before quoting shielding values.
 
 ## 4. Domain, symmetry and boundary conditions
 

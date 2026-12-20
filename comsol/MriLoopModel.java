@@ -166,7 +166,6 @@ public class MriLoopModel {
 
     g.selection().create("cselConc", "CumulativeSelection");
     g.selection().create("cselAirIn", "CumulativeSelection");
-    g.selection().create("cselRebar", "CumulativeSelection");
 
     // ------------------------------------------------------------ outer domain + PML
     block(g, "blkOuter", "0", "-Lp", "-(D_g+t_pml)", "Lp", "2*Lp", "D_g+H_air+2*t_pml", null);
@@ -247,13 +246,14 @@ public class MriLoopModel {
     }
     model.component("comp1").physics("emw").feature("ec1").label("MRI coil, 1 A loop current");
     if (caseNo == 3) {
-      // Rebar as thin perfectly conducting wires. At 23.6-123 MHz the skin depth in steel
-      // (sigma 4e6 S/m, mur ~100) is ~5-10 um << bar radius, so the bars behave as good
-      // conductors; mur only changes the small internal impedance. Wire radius is not
-      // represented explicitly (effective radius ~ local mesh size), see docs.
-      model.component("comp1").physics("emw").create("pecRebar", "PerfectElectricConductor", 1);
-      model.component("comp1").physics("emw").feature("pecRebar").selection().named("geom1_cselRebar_edg");
-      model.component("comp1").physics("emw").feature("pecRebar").label("Rebar grid (PEC wires)");
+      // Rebar as thin perfectly conducting strips (w = 4 x bar radius, see addRebarGrid).
+      // At 23.6-123 MHz the skin depth in steel (sigma 4e6 S/m, mur ~100) is ~5-10 um << bar
+      // radius, so the bars behave as good conductors; mur only changes the small internal
+      // impedance.
+      rebarSelection(model);
+      model.component("comp1").physics("emw").create("pecRebar", "PerfectElectricConductor", 2);
+      model.component("comp1").physics("emw").feature("pecRebar").selection().named("selRebar");
+      model.component("comp1").physics("emw").feature("pecRebar").label("Rebar grid (PEC strips)");
     }
 
     // ------------------------------------------------------------------ mesh
@@ -267,7 +267,7 @@ public class MriLoopModel {
     sizeOn(ftet, "szGtop", 3, "geom1_blkGtop_dom", "h_gtop");
     sizeOn(ftet, "szConc", 3, "geom1_cselConc_dom", "h_conc");
     sizeOn(ftet, "szLoop", 1, "geom1_polLoop_edg", "h_edge");
-    if (caseNo == 3) sizeOn(ftet, "szRebar", 1, "geom1_cselRebar_edg", "s_rebar/4");
+    if (caseNo == 3) sizeOn(ftet, "szRebar", 2, "selRebar", "w_rebar");
 
     // ------------------------------------------------------------------ study
     model.study().create("std1");
@@ -422,17 +422,19 @@ public class MriLoopModel {
   }
 
   /**
-   * Crossed rebar grid at mid-thickness of the pit lining (floor and the walls in the
-   * half model). Lines parallel to y are offset by s/2 from x = 0 so that no bar lies
-   * in the PEC symmetry plane; the grid of the full model is then symmetric.
+   * Crossed rebar grid at mid-thickness of the pit lining (floor and walls of the half model),
+   * built as thin flat strips in work planes. The strips get a PEC boundary condition: COMSOL
+   * 6.4 has no PEC on edges in Electromagnetic Waves. A flat strip of width w is electrically
+   * equivalent to a round wire of radius w/4, so w_rebar = 4 x bar radius. Bars parallel to y
+   * are offset by s/2 from x = 0 so that none lies in the PEC symmetry plane.
    */
   static void addRebarGrid(Model model, GeomSequence g) throws Exception {
     double s = model.param().evaluate("s_rebar");
+    double w = model.param().evaluate("w_rebar");
     double px = model.param().evaluate("pit_x") / 2 + model.param().evaluate("t_pit") / 2;
     double py = model.param().evaluate("pit_y") / 2 + model.param().evaluate("t_pit") / 2;
     double zf = -(model.param().evaluate("d_pit") + model.param().evaluate("t_pit") / 2);
     double zt = -0.05; // keep bar ends just below the floor-level boundary
-    List<double[][]> bars = new ArrayList<>();
 
     List<Double> xs = new ArrayList<>();   // x positions of bars parallel to y / z
     for (double x = s / 2; x < px - 1e-6; x += s) xs.add(x);
@@ -441,30 +443,71 @@ public class MriLoopModel {
     for (double y = 0; y < py - 1e-6; y += s) { ys.add(y); if (y > 0) ys.add(-y); }
     ys.add(py); ys.add(-py);
     List<Double> zs = new ArrayList<>();   // z positions of horizontal wall bars
-    // bottom row is already formed by the floor grid edges
     for (double z = zf + s; z < zt - 1e-6; z += s) zs.add(z);
     zs.add(zt);
 
-    // floor grid (z = zf)
-    for (double y : ys) bars.add(new double[][]{{0, y, zf}, {px, y, zf}});
-    for (double x : xs) bars.add(new double[][]{{x, -py, zf}, {x, py, zf}});
-    // end wall x = px: vertical bars at each y, horizontal bars along y at each z
-    for (double y : ys) bars.add(new double[][]{{px, y, zf}, {px, y, zt}});
-    for (double z : zs) bars.add(new double[][]{{px, -py, z}, {px, py, z}});
-    // side walls y = +-py: vertical bars at each x, horizontal bars along x at each z
-    for (double sgn : new double[]{1, -1}) {
-      // corner bar at x = px already belongs to the end wall
-      for (double x : xs) if (x < px - 1e-6) bars.add(new double[][]{{x, sgn * py, zf}, {x, sgn * py, zt}});
-      for (double z : zs) bars.add(new double[][]{{0, sgn * py, z}, {px, sgn * py, z}});
-    }
+    // floor, plane xy at z = zf (local u = x, v = y)
+    List<double[]> floor = new ArrayList<>();
+    for (double y : ys) floor.add(new double[]{0, y - w / 2, px, w});
+    for (double x : xs) floor.add(new double[]{x - w / 2, -py, w, 2 * py});
+    workPlaneStrips(g, "wpRebarFloor", "xy", "quickz", zf, floor);
 
+    // end wall, plane yz at x = px (local u = y, v = z)
+    List<double[]> end = new ArrayList<>();
+    for (double y : ys) end.add(new double[]{y - w / 2, zf, w, zt - zf});
+    for (double z : zs) end.add(new double[]{-py, z - w / 2, 2 * py, w});
+    workPlaneStrips(g, "wpRebarEnd", "yz", "quickx", px, end);
+
+    // side walls, plane zx at y = +-py (local u = z, v = x)
+    List<double[]> side = new ArrayList<>();
+    for (double x : xs) if (x < px - 1e-6) side.add(new double[]{zf, x - w / 2, zt - zf, w});
+    for (double z : zs) side.add(new double[]{z - w / 2, 0, w, px});
+    workPlaneStrips(g, "wpRebarSideP", "zx", "quicky", py, side);
+    workPlaneStrips(g, "wpRebarSideM", "zx", "quicky", -py, side);
+  }
+
+  /** Rectangles {u0, v0, du, dv} in a work plane, embedded as faces in 3D. */
+  static void workPlaneStrips(GeomSequence g, String tag, String plane, String offsetProp,
+                              double offset, List<double[]> rects) throws Exception {
+    g.create(tag, "WorkPlane");
+    g.feature(tag).set("quickplane", plane);
+    g.feature(tag).set(offsetProp, String.valueOf(offset));
+    g.feature(tag).set("unite", true);
     int i = 0;
-    for (double[][] b : bars) {
-      GeomFeature p = g.create("rebar" + (i++), "Polygon");
-      p.set("type", "open");
-      p.set("source", "table");
-      p.set("table", b);
-      p.set("contributeto", "cselRebar");
+    for (double[] r : rects) {
+      String rt = "r" + (i++);
+      g.feature(tag).geom().create(rt, "Rectangle");
+      g.feature(tag).geom().feature(rt).set("pos", new String[]{String.valueOf(r[0]), String.valueOf(r[1])});
+      g.feature(tag).geom().feature(rt).set("size", new String[]{String.valueOf(r[2]), String.valueOf(r[3])});
     }
   }
+
+  /** Boundary selection of the rebar strips: thin boxes around the four grid planes. */
+  static void rebarSelection(Model model) throws Exception {
+    double px = model.param().evaluate("pit_x") / 2 + model.param().evaluate("t_pit") / 2;
+    double py = model.param().evaluate("pit_y") / 2 + model.param().evaluate("t_pit") / 2;
+    double zf = -(model.param().evaluate("d_pit") + model.param().evaluate("t_pit") / 2);
+    double e = 1e-4, big = 100;
+    double[][] boxes = {
+        {-big, big, -big, big, zf - e, zf + e},     // floor
+        {px - e, px + e, -big, big, -big, big},     // end wall
+        {-big, big, py - e, py + e, -big, big},     // side wall +y
+        {-big, big, -py - e, -py + e, -big, big}};  // side wall -y
+    String[] names = new String[boxes.length];
+    String[] keys = {"xmin", "xmax", "ymin", "ymax", "zmin", "zmax"};
+    for (int b = 0; b < boxes.length; b++) {
+      names[b] = "boxRebar" + b;
+      model.component("comp1").selection().create(names[b], "Box");
+      model.component("comp1").selection(names[b]).set("entitydim", 2);
+      for (int k = 0; k < 6; k++) {
+        model.component("comp1").selection(names[b]).set(keys[k], String.valueOf(boxes[b][k]));
+      }
+      model.component("comp1").selection(names[b]).set("condition", "inside");
+    }
+    model.component("comp1").selection().create("selRebar", "Union");
+    model.component("comp1").selection("selRebar").set("entitydim", 2);
+    model.component("comp1").selection("selRebar").set("input", names);
+    model.component("comp1").selection("selRebar").label("Rebar strips");
+  }
+
 }
