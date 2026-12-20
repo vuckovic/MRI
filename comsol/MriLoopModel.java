@@ -30,6 +30,9 @@
  *   MRI_VALIDATION  1 = replace ground and concrete by air (free-space check against
  *                   analysis/mri_fields/loop_freespace.py)
  *   MRI_SOLVE       0 = build and save the model without solving (default 1)
+ *   MRI_OVERRIDES   parameter overrides applied last, "name=expr;name=expr"
+ *                   (e.g. "h_air=lambda0/7;t_pml=9[m]"), used by the convergence checks
+ *   MRI_TAG         suffix added to the output names (e.g. "_meshfine")
  *
  * Outputs (results/): <tag>.mph and <tag>_{x|y}line_h{1|2}m.csv with |E|, |H| and
  * component magnitudes per receiver point. <tag> = caseN_<f>MHz[_val].
@@ -130,7 +133,9 @@ public class MriLoopModel {
 
   static Model build(int caseNo, String fMHz, boolean validation, boolean solve) throws Exception {
     String base = root();
-    String tag = "case" + caseNo + "_" + fMHz + "MHz" + (validation ? "_val" : "");
+    String suffix = env("MRI_TAG");
+    String tag = "case" + caseNo + "_" + fMHz + "MHz" + (validation ? "_val" : "")
+        + (suffix == null ? "" : suffix.trim());
     new File(base + "/results").mkdirs();
 
     Model model = ModelUtil.create("MriLoop_" + tag.replace('.', 'p'));
@@ -159,6 +164,17 @@ public class MriLoopModel {
     model.param().set("z_base", "-pit_on*d_pit", "Floor on which the MRI stands");
     model.param().set("z_loop", "z_base+h_loop", "Loop centre height");
     model.param().set("Lp", "L_dom+t_pml", "Outer half-extent incl. PML");
+    String overrides = env("MRI_OVERRIDES");
+    if (overrides != null && !overrides.trim().isEmpty()) {
+      for (String kv : overrides.split(";")) {
+        int eq = kv.indexOf('=');
+        if (eq <= 0) continue;
+        String name = kv.substring(0, eq).trim();
+        String value = kv.substring(eq + 1).trim();
+        model.param().set(name, value);
+        System.out.println("Override: " + name + " = " + value);
+      }
+    }
 
     model.component().create("comp1", true);
     GeomSequence g = model.component("comp1").geom().create("geom1", 3);

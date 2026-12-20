@@ -8,13 +8,16 @@
   powershell -ExecutionPolicy Bypass -File .\build_model.ps1 -Cases 3 -Open # build case 3 and open it in COMSOL
   powershell -ExecutionPolicy Bypass -File .\build_model.ps1 -Solve         # build and solve cases 1,2,3
   powershell -ExecutionPolicy Bypass -File .\build_model.ps1 -Validation -Solve
+  powershell -ExecutionPolicy Bypass -File .\build_model.ps1 -Cases 1 -Solve -Overrides "h_air=lambda0/7" -Tag "_meshfine"
 #>
 param(
   [int[]]$Cases = @(1, 2, 3),
   [switch]$Solve,
   [switch]$Validation,
   [string]$Freqs = "23.6",
-  [switch]$Open
+  [switch]$Open,
+  [string]$Overrides = "",   # parameter overrides, "name=expr;name=expr"
+  [string]$Tag = ""          # suffix for output names, e.g. "_meshfine"
 )
 $ErrorActionPreference = "Stop"
 $root = $PSScriptRoot
@@ -37,6 +40,10 @@ $env:MRI_ROOT = $root
 $env:MRI_FREQS = $Freqs
 $env:MRI_SOLVE = $(if ($Solve) { "1" } else { "0" })
 $env:MRI_VALIDATION = $(if ($Validation) { "1" } else { "0" })
+# always set both, so values from an earlier run in the same window do not leak in
+$env:MRI_OVERRIDES = $Overrides
+$env:MRI_TAG = $Tag
+if ($Overrides) { Write-Host "Overrides: $Overrides   Tag: $Tag" }
 New-Item -ItemType Directory -Force -Path (Join-Path $root "results") | Out-Null
 
 # --- compile ---------------------------------------------------------------------
@@ -48,13 +55,12 @@ if ($LASTEXITCODE -ne 0 -or -not (Test-Path $class)) { throw "Compilation failed
 
 # --- build / solve -------------------------------------------------------------------
 foreach ($c in $Cases) {
-  $env:MRI_CASE = "$c"
-  $tag = "case$c" + $(if ($Validation) { "_val" } else { "" })
-  $log = Join-Path $root "results\$tag.log"
+  $logName = "case$c" + $(if ($Validation) { "_val" } else { "" }) + $Tag   # not $tag: PowerShell names ignore case
+  $log = Join-Path $root "results\$logName.log"
   Write-Host "`nCase $c  (solve=$($env:MRI_SOLVE), validation=$($env:MRI_VALIDATION))  log: $log"
   & (Join-Path $bin "comsolbatch.exe") -inputfile $class -batchlog $log
   $first0 = $Freqs.Split(",")[0].Trim()
-  $expected = Join-Path $root ("results\case{0}_{1}MHz{2}.mph" -f $c, $first0, $(if ($Validation) { "_val" } else { "" }))
+  $expected = Join-Path $root ("results\case{0}_{1}MHz{2}{3}.mph" -f $c, $first0, $(if ($Validation) { "_val" } else { "" }), $Tag)
   if ($LASTEXITCODE -ne 0 -or -not (Test-Path $expected)) {
     Write-Host "`n---- last 40 lines of $log ----"
     if (Test-Path $log) { Get-Content $log -Tail 40 } else { Write-Host "(no log file written)" }
@@ -68,7 +74,7 @@ Get-ChildItem (Join-Path $root "results") -Filter "*.mph" | ForEach-Object { Wri
 
 if ($Open) {
   $suffix = $(if ($Validation) { "_val" } else { "" })
-  $mph = Join-Path $root "results\case$($Cases[0])_$($first)MHz$suffix.mph"
+  $mph = Join-Path $root "results\case$($Cases[0])_$($first)MHz$suffix$Tag.mph"
   Write-Host "Opening $mph"
   # .mph files are associated with COMSOL by its installer
   Start-Process -FilePath $mph
