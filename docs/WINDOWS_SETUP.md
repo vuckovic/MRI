@@ -89,7 +89,7 @@ comsolbatch -inputfile comsol\MriLoopModel.class -batchlog results\build_case3.l
 This takes a few minutes and creates `results\case3_23.6MHz.mph`. Open it in COMSOL
 (double-click) and check:
 
-- **Geometry**: the room, the pit and the rebar grid; the loop as red edges in the pit.
+- **Geometry**: the room (on the ground in case 1, below ground in cases 2 and 3) and, in case 3, the rebar cage; the circular loop as red edges inside the room.
 - **Definitions** > **PML domains**: the outer shell is selected.
 - **Materials**: air, ground, concrete.
 - **Mesh 1** > right-click > **Statistics**: note the number of elements. Roughly 1 GB of RAM

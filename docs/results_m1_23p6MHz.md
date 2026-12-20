@@ -40,3 +40,7 @@ An earlier run without a working PML showed standing waves up to 13 dB; it was d
 | Case 3, y line | 50.6 (50.6 to 59.5) | 5.3 (5.3 to 14.6) |
 
 Scale every dB value by +20 log10(I/1 A) for a real coil current I.
+
+Note (MRI-2, 2026-12-20): the free-space reference of the MRI-1 square loop moved to
+`results/m1_23p6MHz/reference_square_loop/`. To regenerate the MRI-1 report, pass
+`--reference results/m1_23p6MHz/reference_square_loop` to `report.py`.

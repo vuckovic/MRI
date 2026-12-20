@@ -47,11 +47,22 @@ are in fixed/mobile allocations; no special flag.
   with the actual coil current and duty cycle before comparing with any limit. Emission
   limits use quasi-peak/average detectors, so pulse shape matters.
 
+## 5a. Public access above a level -1 room (MRI-2, flag)
+
+In MRI-2 cases 2 and 3 the ceiling slab is flush with the ground and nothing stands on it, so
+a member of the public can stand about 1.65 m above the loop centre (receivers at 1 and 2 m
+height directly above the room). That point is closer to the coil than any receiver in case
+1 and should be checked against the 1999/519/EC reference levels, after scaling to the real
+coil current. Access to the area above the room may need to be controlled.
+
 ## 6. RF shielding of the room (flag)
 
 Real MR rooms sit inside an RF shield (Faraday cage), typically specified for about 80 to
 100 dB attenuation across the scanner frequency, and tested per EN 50147-1 (shielding
-effectiveness of enclosures). Cases 1 to 3 model concrete only, with no RF shield. That is a
+effectiveness of enclosures). Cases 1 to 3 model concrete only, with no RF shield. In MRI-2
+case 3 the rebar cage (0.2 m mesh, 15 mm bars) is not an RF shield in the EN 50147-1 sense:
+case 3 will show how much it attenuates, but it is neither specified nor tested to the 80 to
+100 dB of an MR shield. That is a
 worst case, or a shield-failure scenario, and is not a compliant installation. The paper
 should say so, and a shielded case should be added as a reference.
 

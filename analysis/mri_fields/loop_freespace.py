@@ -1,4 +1,4 @@
-"""Exact time-harmonic fields of a thin rectangular loop in free space.
+"""Exact time-harmonic fields of a thin polygonal loop (square or circular) in free space.
 
 The loop is split into short current elements; each element contributes the complete
 Hertzian-dipole field (static, induction and radiation terms). This is the reference for
@@ -29,12 +29,42 @@ def square_loop_xz(a: float, zc: float, n_per_side: int = 200):
     return np.vstack(mids), np.vstack(dirs), np.concatenate(lens)
 
 
+def circle_loop_yz(d: float, zc: float, n_loop: int = 72, n_sub: int = 20):
+    """Circular loop of diameter ``d`` in the YZ plane (axis along x), centre (0, 0, zc).
+
+    Built from the same ``n_loop`` straight segments as the COMSOL polygon (vertices at angles
+    -pi/2 + i 2 pi / n_loop), each split into ``n_sub`` current elements.
+    """
+    r = d / 2
+    th = -np.pi / 2 + 2 * np.pi * np.arange(n_loop + 1) / n_loop
+    verts = np.column_stack([np.zeros_like(th), r * np.cos(th), zc + r * np.sin(th)])
+    mids, dirs, lens = [], [], []
+    for p0, p1 in zip(verts[:-1], verts[1:]):
+        t = (np.arange(n_sub) + 0.5) / n_sub
+        L = np.linalg.norm(p1 - p0)
+        mids.append(p0 + np.outer(t, p1 - p0))
+        dirs.append(np.tile((p1 - p0) / L, (n_sub, 1)))
+        lens.append(np.full(n_sub, L / n_sub))
+    return np.vstack(mids), np.vstack(dirs), np.concatenate(lens)
+
+
 def fields(points, f: float, current: float = 1.0, a: float = 1.0, zc: float = 1.0,
            n_per_side: int = 200):
-    """Complex E (V/m) and H (A/m) at ``points`` (N x 3) for a loop current ``current``."""
+    """Square loop (MRI-1): complex E (V/m) and H (A/m) at ``points`` (N x 3)."""
+    return fields_of(points, f, current, square_loop_xz(a, zc, n_per_side))
+
+
+def fields_circle(points, f: float, current: float = 1.0, d: float = 0.7, zc: float = 1.0,
+                  n_loop: int = 72, n_sub: int = 20):
+    """Circular loop (MRI-2): complex E (V/m) and H (A/m) at ``points`` (N x 3)."""
+    return fields_of(points, f, current, circle_loop_yz(d, zc, n_loop, n_sub))
+
+
+def fields_of(points, f: float, current: float, segments):
+    """Complex E (V/m) and H (A/m) at ``points`` (N x 3) of current elements (mids, dirs, lens)."""
     pts = np.atleast_2d(np.asarray(points, float))
     k = 2 * np.pi * f / C0
-    mids, dirs, lens = square_loop_xz(a, zc, n_per_side)
+    mids, dirs, lens = segments
     E = np.zeros(pts.shape, complex)
     H = np.zeros(pts.shape, complex)
     for m, u, dl in zip(mids, dirs, lens):

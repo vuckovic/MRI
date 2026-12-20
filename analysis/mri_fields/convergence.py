@@ -1,7 +1,7 @@
 """Mesh and PML convergence check: compare variant runs of one case with the baseline run.
 
-    python -m mri_fields.convergence --baseline results/m1_23p6MHz --variants results \
-        --case 1 --freq-mhz 23.6 --outdir results/m1_23p6MHz/convergence
+    python -m mri_fields.convergence --baseline results/m2_23p6MHz --variants results \
+        --case 1 --freq-mhz 23.6 --outdir results/m2_23p6MHz/convergence
 
 Variant CSVs are named case<N>_<f>MHz<tag>_<line>.csv (written by build_model.ps1 -Tag <tag>).
 For every receiver line and |E|, |H| the script reports the difference to the baseline in dB
@@ -89,7 +89,7 @@ def main(argv=None):
         ax.set_ylabel("variant - baseline (dB)")
         ax.grid(True, alpha=0.3)
         if i >= 2:
-            ax.set_xlabel("horizontal distance from loop axis (m)")
+            ax.set_xlabel("horizontal distance from loop centre (m)")
     if found:
         axes.flat[0].legend(fontsize=6, frameon=False)
     fig.suptitle(f"Case {a.case}, {a.freq_mhz:g} MHz: convergence checks (green band: +/-{LIMIT_DB} dB)")

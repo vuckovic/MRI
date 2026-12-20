@@ -36,8 +36,9 @@ def load(path: str | Path = DEFAULT_FILE) -> dict[str, float]:
 def for_case(case: int, path: str | Path = DEFAULT_FILE) -> dict[str, float]:
     """Parameters with the case switches applied the same way as MriLoopModel.java."""
     p = load(path)
-    p["pit_on"] = 1.0 if case >= 2 else 0.0
+    p["buried_on"] = 1.0 if case >= 2 else 0.0
     p["rebar_on"] = 1.0 if case == 3 else 0.0
-    p["z_base"] = -p["pit_on"] * p["d_pit"]
-    p["z_loop"] = p["z_base"] + p["h_loop"]
+    p["r_loop"] = p["d_loop"] / 2
+    p["z_fin"] = -p["buried_on"] * (p["d_cover"] + p["t_wall"] + p["room_z"])
+    p["z_loop"] = p["z_fin"] + p["h_loop"]
     return p

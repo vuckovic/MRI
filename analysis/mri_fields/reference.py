@@ -11,7 +11,7 @@ from pathlib import Path
 import numpy as np
 
 from . import params as P
-from .loop_freespace import fields
+from .loop_freespace import fields_circle
 
 
 def receiver_lines(p):
@@ -39,7 +39,7 @@ def write(path, pts, E, H):
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--freq-mhz", type=float, default=None)
-    ap.add_argument("--case", type=int, default=1, help="sets the loop height (1: z=1 m, 2/3: z=0)")
+    ap.add_argument("--case", type=int, default=1, help="sets the loop height (1: z = 1 m, 2/3: z = -1.65 m)")
     ap.add_argument("--outdir", default="results/reference")
     a = ap.parse_args(argv)
     p = P.for_case(a.case)
@@ -47,7 +47,7 @@ def main(argv=None):
     out = Path(a.outdir)
     out.mkdir(parents=True, exist_ok=True)
     for name, pts in receiver_lines(p).items():
-        E, H = fields(pts, f, p["I_loop"], p["a_loop"], p["z_loop"])
+        E, H = fields_circle(pts, f, p["I_loop"], p["d_loop"], p["z_loop"], int(p["n_loop"]))
         fn = out / f"freespace_case{a.case}_{f/1e6:g}MHz_{name}.csv"
         write(fn, pts, E, H)
         print(fn)
