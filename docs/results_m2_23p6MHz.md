@@ -18,11 +18,10 @@ Data: `results/m2_23p6MHz/` (CSVs, logs), `report/` (plots, summary JSON), `conv
 | x line (loop axis), H, 1 and 2 m | +0.03 to +0.13 dB | about 1.0 dB | 1.2 dB at 38 m |
 | x line (loop axis), E, 2 m | +0.35 dB | 1.7 dB | 1.9 dB at 22 m |
 
-In the loop plane the 1 dB criterion is met everywhere. On the loop axis the free-space field
-is the weakest (a loop does not radiate along its axis; on the axis at loop height |E| is zero),
-so small numerical errors show up most there. The same pattern was seen in MRI-1 (1.6 dB). Over
-real ground the axis field is 10 to 20 dB stronger than in free space, so this error is relatively
-much smaller in cases 1 to 3.
+In the loop plane the 1 dB criterion is met everywhere. On the loop axis a loop barely radiates
+(on the axis at loop height |E| is zero, and at 40 m |H| is about 20 dB below the loop-plane value),
+so small numerical errors show up most there, at the far end of the line. The same pattern was seen
+in MRI-1 (1.6 dB). The criterion is met on the axis for 95 % of the points of |H|.
 
 ## Convergence (case 1, 5 to 40 m, limit 0.5 dB)
 
