@@ -119,6 +119,8 @@ def main(argv=None):
 
     case_figures(folder, Path(a.reference), out, f, (a.fit_from, a.fit_to), plt)
     combined_figures(folder, Path(a.reference), out, f, (a.fit_from, a.fit_to), plt)
+    combined_figures(folder, Path(a.reference), out, f, (a.fit_from, a.fit_to), plt, mode="linear")
+    combined_figures(folder, Path(a.reference), out, f, (a.fit_from, a.fit_to), plt, mode="db")
 
     pv, ph = numerical_distance(np.array([40.0, 100.0]), f * 1e6, 10, 0.01)
     summary["numerical_distance_40_100m"] = {"vertical": pv.round(2).tolist(), "horizontal": ph.round(1).tolist()}
@@ -170,19 +172,28 @@ def case_figures(folder, reference, out, f, window, plt):
         plt.close(fig)
 
 
-def combined_figures(folder, reference, out, f, window, plt):
+def combined_figures(folder, reference, out, f, window, plt, mode="loglog"):
     """One 2 x 2 figure per receiver height with all cases in every panel (rows: x line / y line,
-    columns: |E| / |H|), so the cases can be compared directly."""
+    columns: |E| / |H|), so the cases can be compared directly.
+    mode: "loglog" (default), "linear" (both axes linear, suffix _linear) or "db" (linear distance,
+    field in dB(uV/m) / dB(uA/m), suffix _dB)."""
+    linear = mode == "linear"
+    to_db = mode == "db"
+    conv = (lambda v: db(v)) if to_db else (lambda v: v)
     tag = f"{f:g}MHz"
     for h, hl in (("h1m", "1 m"), ("h2m", "2 m")):
         if not any((folder / f"case{c}_{tag}_{line}_{h}.csv").exists()
                    for c in (1, 2, 3) for line in ("xline", "yline")):
             continue
         fig, axes = plt.subplots(2, 2, figsize=(12, 8.4), dpi=150)
+        if mode == "loglog":
+            plot = lambda ax, x, y, **k: ax.loglog(x, y, **k)
+        else:
+            plot = lambda ax, x, y, **k: ax.plot(x, conv(y), **k)
         for row, line in enumerate(("xline", "yline")):
             for col, q in enumerate(QUANT):
                 ax = axes[row, col]
-                name, unit, _ = QUANT[q]
+                name, unit, dbu = QUANT[q]
                 for c in (1, 2, 3):
                     p = folder / f"case{c}_{tag}_{line}_{h}.csv"
                     if not p.exists():
@@ -190,27 +201,32 @@ def combined_figures(folder, reference, out, f, window, plt):
                     d = read_comsol_csv(p)
                     r = distance_along_line(d)
                     fits, r_out, est = extrapolate(r, d[q], window)
-                    ax.loglog(r, d[q], color=COLORS[c], lw=1.6, label=f"{CASE_LABEL[c]} (n = {fits[0].n:.2f})")
-                    ax.loglog(r_out, est["power"], color=COLORS[c], lw=1.0, ls="--")
-                    ax.fill_between(r_out, np.minimum(est["power"], est["power_exp"]), est["bound_1_over_r"],
-                                    color=COLORS[c], alpha=0.12, lw=0)
+                    plot(ax, r, d[q], color=COLORS[c], lw=1.6, label=f"{CASE_LABEL[c]} (n = {fits[0].n:.2f})")
+                    plot(ax, r_out, est["power"], color=COLORS[c], lw=1.0, ls="--")
+                    ax.fill_between(r_out, conv(np.minimum(est["power"], est["power_exp"])),
+                                    conv(est["bound_1_over_r"]), color=COLORS[c], alpha=0.12, lw=0)
                 rp = reference / f"freespace_case1_{tag}_{line}_{h}.csv"
                 if rp.exists():
                     ref = read_comsol_csv(rp)
                     if ref[q].max() > 1e-9:
-                        ax.loglog(distance_along_line(ref), ref[q], color=COLORS[0], lw=1, ls=":",
+                        plot(ax, distance_along_line(ref), ref[q], color=COLORS[0], lw=1, ls=":",
                                   label="free space (no ground, no room)")
                 ax.axvspan(40, 100, color="#f2f2f2", zorder=0)
                 ax.set_xlabel("horizontal distance from loop centre (m)")
-                ax.set_ylabel(f"{name} ({unit}) at 1 A")
+                ax.set_ylabel(f"{name} ({dbu if to_db else unit}) at 1 A")
                 ax.grid(True, which="both", alpha=0.3)
-                ax.legend(fontsize=7, frameon=False, loc="lower left")
+                if mode != "loglog":
+                    ax.set_xlim(0, 100)
+                if linear:
+                    ax.set_ylim(bottom=0)
+                ax.legend(fontsize=7, frameon=False, loc="lower left" if mode == "loglog" else "upper right")
                 where = "x line (loop axis)" if line == "xline" else "y line (loop plane)"
                 ax.set_title(f"{name}, {where}", fontsize=10)
-        fig.suptitle(f"All cases, {f:g} MHz, 1 A, receiver height {hl} "
-                     "(dashed: extrapolation, shaded grey: 40 to 100 m)", fontsize=11)
+        fig.suptitle(f"All cases, {f:g} MHz, 1 A, receiver height {hl}, "
+                     f"{dict(loglog='log-log', linear='linear', db='field in dB, linear distance')[mode]} axes (dashed: extrapolation, shaded grey: 40 to 100 m)",
+                     fontsize=11)
         fig.tight_layout()
-        fig.savefig(out / f"{tag}_all_cases_{h}.png")
+        fig.savefig(out / f"{tag}_all_cases_{h}{dict(loglog='', linear='_linear', db='_dB')[mode]}.png")
         plt.close(fig)
 
 
