@@ -61,6 +61,7 @@ if ($LASTEXITCODE -ne 0 -or -not (Test-Path $class)) { throw "Compilation failed
 
 # --- build / solve -------------------------------------------------------------------
 foreach ($c in $Cases) {
+  $env:MRI_CASE = "$c"
   $logName = "case$c" + $(if ($Validation) { "_val" } else { "" }) + $Tag   # not $tag: PowerShell names ignore case
   $log = Join-Path $root "results\$logName.log"
   Write-Host "`nCase $c  (solve=$($env:MRI_SOLVE), validation=$($env:MRI_VALIDATION))  log: $log"
