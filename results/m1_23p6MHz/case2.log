@@ -1,0 +1,233 @@
+*******************************************
+***COMSOL 6.4.0.429 progress output file***
+*******************************************
+Sun Dec 20 14:31:25 CET 2026
+COMSOL Multiphysics 6.4 (Build: 429) starting in batch mode
+Running: D:\Users\vuckovic\Documents\COMSOL\MRI_Project\MRI\comsol\MriLoopModel.class
+---------- Current Progress: 100 % - Updating selections
+Memory: 506/524 565/583
+           Current Progress:   0 % - Block
+Memory: 521/524 580/583
+           Current Progress:   4 % - Block 2
+Memory: 533/533 588/590
+           Current Progress:   8 % - Block 3
+Memory: 534/534 589/590
+-          Current Progress:  13 % - Block 4
+Memory: 535/535 590/590
+-          Current Progress:  17 % - Block 5
+--         Current Progress:  21 % - Block 6
+--         Current Progress:  25 % - Block 7
+Memory: 537/537 594/594
+--         Current Progress:  29 % - Block 8
+Memory: 539/539 594/594
+---        Current Progress:  33 % - Block 9
+Memory: 535/539 590/594
+---        Current Progress:  38 % - Block 10
+----       Current Progress:  42 % - Block 11
+Memory: 536/539 590/594
+----       Current Progress:  46 % - Block 12
+-----      Current Progress:  50 % - Block 13
+-----      Current Progress:  54 % - Polygon
+Memory: 537/539 591/594
+-----      Current Progress:  58 % - Form Union
+Memory: 538/539 591/594
+-----      Current Progress:  58 % - Performing Boolean operation
+Memory: 542/542 595/595
+---------- Current Progress: 100 % - Updating selections
+           Current Progress:   0 % - Free Tetrahedral 1
+Memory: 643/658 699/712
+Number of vertex elements: 122
+           Current Progress:   5 % - Analyzing domains
+Memory: 796/796 868/868
+           Current Progress:   6 % - Analyzing domains
+Memory: 848/848 920/920
+-          Current Progress:  10 % - Adjusting boundary mesh
+Memory: 889/889 960/960
+-          Current Progress:  11 % - Adjusting boundary mesh
+Memory: 902/910 973/982
+-          Current Progress:  12 % - Adjusting boundary mesh
+-          Current Progress:  13 % - Adjusting boundary mesh
+--         Current Progress:  21 % - Creating boundary mesh
+Memory: 909/910 981/982
+--         Current Progress:  22 % - Creating boundary mesh
+Memory: 911/911 982/982
+Number of edge elements: 4247
+Number of boundary elements: 124284
+---        Current Progress:  35 % - Creating initial tetrahedra
+Memory: 832/913 897/982
+---        Current Progress:  38 % - Creating initial tetrahedra
+Memory: 844/913 927/982
+----       Current Progress:  41 % - Respecting boundaries
+Memory: 944/944 1061/1061
+----       Current Progress:  47 % - Inserting interior points
+Memory: 1045/1047 1188/1196
+----       Current Progress:  48 % - Inserting interior points
+Memory: 1043/1049 1187/1196
+-----      Current Progress:  50 % - Inserting interior points
+Memory: 1028/1057 1188/1213
+-----      Current Progress:  51 % - Inserting interior points
+Memory: 1034/1057 1198/1213
+-----      Current Progress:  52 % - Improving element quality
+Memory: 1031/1057 1185/1213
+-----      Current Progress:  54 % - Improving element quality
+Memory: 1034/1057 1207/1213
+Number of elements: 1879160
+---------- Current Progress: 100 % - Finalizing mesh
+Memory: 1054/1069 1219/1245
+Minimum element quality: 0.1695
+----       Current Progress:  47 % - Generating equations
+Memory: 1079/1079 1199/1245
+------     Current Progress:  60 % - Generating equations
+Memory: 1105/1105 1225/1245
+-----      Current Progress:  54 % - Generating equations
+Memory: 1151/1159 1270/1277
+<---- Compile Equations: Frequency Domain in Study 1/Solution 1 (sol1) ---------
+Started at Dec 20, 2026, 2:31:38 PM.
+Geometry shape function: Quadratic Lagrange
+Running on Intel64 Family 6 Model 183 Stepping 1, GenuineIntel.
+Using 1 socket with 16 cores in total on HOME23.
+Available memory: 130.90 GB.
+           Current Progress:   0 % - Generating equations
+Memory: 1195/1197 1312/1316
+Running on Intel64 Family 6 Model 183 Stepping 1, GenuineIntel.
+Using 1 socket with 16 cores in total on HOME23.
+Available memory: 130.90 GB.
+           Current Progress:   1 % - Compile Equations: Frequency Domain
+Memory: 1201/1235 1310/1344
+Time: 9 s.
+Physical memory: 2.23 GB
+Virtual memory: 2.4 GB
+Ended at Dec 20, 2026, 2:31:47 PM.
+----- Compile Equations: Frequency Domain in Study 1/Solution 1 (sol1) -------->
+<---- Dependent Variables 1 in Study 1/Solution 1 (sol1) -----------------------
+Started at Dec 20, 2026, 2:31:47 PM.
+           Current Progress:   1 % - Dependent Variables 1
+Memory: 2721/3370 2842/3531
+Solution time: 1 s.
+Physical memory: 3.37 GB
+Virtual memory: 3.53 GB
+Ended at Dec 20, 2026, 2:31:48 PM.
+----- Dependent Variables 1 in Study 1/Solution 1 (sol1) ---------------------->
+<---- Stationary Solver 1 in Study 1/Solution 1 (sol1) -------------------------
+Started at Dec 20, 2026, 2:31:48 PM.
+           Current Progress:   2 % - Stationary Solver 1
+Memory: 2786/3370 2927/3531
+Orthonormal null-space function used.
+Linear solver
+Number of degrees of freedom solved for: 11979576.
+-          Current Progress:  12 % - Assembling residual
+Memory: 3823/3829 4069/4069
+-          Current Progress:  12 % - 
+Memory: 3990/3990 4169/4169
+-          Current Progress:  13 % - Assembling sparsity pattern
+Memory: 4697/4697 4922/4922
+-          Current Progress:  15 % - Assembling sparsity pattern
+Memory: 6020/6020 6342/6342
+-          Current Progress:  17 % - Assembling matrices
+Memory: 11382/11382 11845/11845
+-          Current Progress:  18 % - Assembling matrices
+Memory: 16234/19534 16848/20253
+-          Current Progress:  19 % - Assembling matrices
+Memory: 16244/19534 16858/20253
+--         Current Progress:  20 % - Assembling matrices
+Memory: 16277/19534 16891/20253
+--         Current Progress:  21 % - Assembling matrices
+--         Current Progress:  22 % - Assembling matrices
+Memory: 16289/19534 16903/20253
+--         Current Progress:  23 % - Assembling matrices
+Memory: 16283/19534 16897/20253
+--         Current Progress:  24 % - Assembling matrices
+Memory: 16292/19534 16906/20253
+--         Current Progress:  25 % - Assembling matrices
+Memory: 16301/19534 16916/20253
+--         Current Progress:  26 % - Assembling matrices
+--         Current Progress:  27 % - Assembling matrices
+--         Current Progress:  28 % - Assembling matrices
+--         Current Progress:  29 % - Assembling matrices
+--         Current Progress:  29 % - 
+Memory: 16384/19534 16962/20253
+---        Current Progress:  31 % - 
+Memory: 16476/19534 17058/20253
+Symmetric matrices found.
+Scales for dependent variables:
+Electric Field (comp1.E): 0.41
+---        Current Progress:  31 % - Creating multigrid levels
+Memory: 11436/19534 11845/20253
+---        Current Progress:  31 % - Assembling prolongations
+Memory: 13340/19534 13859/20253
+-----      Current Progress:  51 % - Assembling prolongations
+Memory: 14354/19534 14923/20253
+-----      Current Progress:  51 % - Assembling sparsity pattern
+Memory: 14223/19534 14751/20253
+-----      Current Progress:  51 % - Assembling matrices
+Memory: 14673/19534 15241/20253
+-----      Current Progress:  51 % - 
+Memory: 14605/19534 15171/20253
+------     Current Progress:  61 % - 
+Memory: 14631/19534 15198/20253
+------     Current Progress:  61 % - Constraint handling
+Memory: 15064/19534 15782/20253
+------     Current Progress:  61 % - Matrix factorization
+Memory: 14769/19534 15317/20253
+-------    Current Progress:  71 % - Matrix factorization
+Memory: 47045/52859 50279/58551
+Iter      SolEst     Damping    Stepsize #Res #Jac #Sol LinIt   LinErr   LinRes
+-------    Current Progress:  71 % - Solving linear system
+Memory: 47198/52859 50461/58551
+-------    Current Progress:  76 % - Solving linear system
+Memory: 49174/52859 52568/58551
+--------   Current Progress:  82 % - Solving linear system
+Memory: 49355/52859 52760/58551
+--------   Current Progress:  86 % - Solving linear system
+Memory: 49535/52859 52952/58551
+--------   Current Progress:  88 % - Solving linear system
+Memory: 49716/52859 53145/58551
+---------  Current Progress:  90 % - Solving linear system
+Memory: 49896/52859 53337/58551
+---------  Current Progress:  92 % - Solving linear system
+Memory: 50076/52859 53530/58551
+---------  Current Progress:  93 % - Solving linear system
+Memory: 50257/52859 53722/58551
+---------  Current Progress:  95 % - Solving linear system
+Memory: 50437/52859 53915/58551
+---------  Current Progress:  96 % - Solving linear system
+Memory: 50617/52859 54107/58551
+---------  Current Progress:  98 % - Solving linear system
+Memory: 50798/52859 54299/58551
+---------  Current Progress:  99 % - Solving linear system
+Memory: 50978/52859 54492/58551
+---------- Current Progress: 100 % - Solving linear system
+Memory: 51159/52859 54684/58551
+---------- Current Progress: 100 % - 
+Memory: 47879/52859 51373/58551
+   1        0.51   1.0000000        0.51    1    1    1    13   0.0071  1.8e-05
+Solution time: 234 s. (3 minutes, 54 seconds)
+Physical memory: 52.86 GB
+Virtual memory: 58.55 GB
+Ended at Dec 20, 2026, 2:35:42 PM.
+----- Stationary Solver 1 in Study 1/Solution 1 (sol1) ------------------------>
+           Current Progress:   0 % - 
+Memory: 4379/52859 4846/58551
+-          Current Progress:  14 % - Evaluating
+Memory: 4191/52859 4662/58551
+-          Current Progress:  19 % - Evaluating
+Memory: 4168/52859 4638/58551
+---        Current Progress:  30 % - Evaluating
+Memory: 3803/52859 4253/58551
+---        Current Progress:  34 % - Evaluating
+           Current Progress:   0 % - 
+---        Current Progress:  30 % - Evaluating
+Memory: 3811/52859 4261/58551
+---        Current Progress:  34 % - Evaluating
+           Current Progress:   0 % - 
+---        Current Progress:  30 % - Evaluating
+Memory: 3812/52859 4261/58551
+---        Current Progress:  34 % - Evaluating
+           Current Progress:   0 % - 
+---        Current Progress:  30 % - Evaluating
+---        Current Progress:  34 % - Evaluating
+           Current Progress:   0 % - 
+Class run time: 261 s.
+Saving model: D:\Users\vuckovic\Documents\COMSOL\MRI_Project\MRI\comsol\MriLoopModel_MriLoop_case2_23p6MHz.mph
+Save time: 4 s.
+Total time: 265 s.
