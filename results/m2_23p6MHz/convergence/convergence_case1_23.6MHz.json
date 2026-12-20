@@ -1,0 +1,187 @@
+{
+  "case": 1,
+  "frequency_MHz": 23.6,
+  "window_m": [
+    5.0,
+    40.0
+  ],
+  "limit_dB": 0.5,
+  "variants": {
+    "_meshcoarse": {
+      "xline_h1m_normE": {
+        "max_abs_dB": 0.22,
+        "median_dB": 0.01,
+        "at_100m_dB": 0.16
+      },
+      "xline_h1m_normH": {
+        "max_abs_dB": 0.42,
+        "median_dB": -0.01,
+        "at_100m_dB": -0.01
+      },
+      "xline_h2m_normE": {
+        "max_abs_dB": 0.22,
+        "median_dB": 0.01,
+        "at_100m_dB": 0.16
+      },
+      "xline_h2m_normH": {
+        "max_abs_dB": 0.54,
+        "median_dB": 0.01,
+        "at_100m_dB": 0.02
+      },
+      "yline_h1m_normE": {
+        "max_abs_dB": 0.1,
+        "median_dB": 0.01,
+        "at_100m_dB": 0.04
+      },
+      "yline_h1m_normH": {
+        "max_abs_dB": 0.19,
+        "median_dB": 0.01,
+        "at_100m_dB": 0.05
+      },
+      "yline_h2m_normE": {
+        "max_abs_dB": 0.14,
+        "median_dB": 0.01,
+        "at_100m_dB": -0.0
+      },
+      "yline_h2m_normH": {
+        "max_abs_dB": 0.31,
+        "median_dB": -0.01,
+        "at_100m_dB": 0.0
+      },
+      "worst_dB": 0.54,
+      "pass": false
+    },
+    "_meshfine": {
+      "xline_h1m_normE": {
+        "max_abs_dB": 0.15,
+        "median_dB": -0.0,
+        "at_100m_dB": 0.01
+      },
+      "xline_h1m_normH": {
+        "max_abs_dB": 0.2,
+        "median_dB": 0.0,
+        "at_100m_dB": -0.05
+      },
+      "xline_h2m_normE": {
+        "max_abs_dB": 0.28,
+        "median_dB": 0.01,
+        "at_100m_dB": 0.09
+      },
+      "xline_h2m_normH": {
+        "max_abs_dB": 0.45,
+        "median_dB": -0.01,
+        "at_100m_dB": 0.07
+      },
+      "yline_h1m_normE": {
+        "max_abs_dB": 0.1,
+        "median_dB": -0.0,
+        "at_100m_dB": -0.02
+      },
+      "yline_h1m_normH": {
+        "max_abs_dB": 0.14,
+        "median_dB": -0.0,
+        "at_100m_dB": -0.03
+      },
+      "yline_h2m_normE": {
+        "max_abs_dB": 0.2,
+        "median_dB": 0.0,
+        "at_100m_dB": -0.03
+      },
+      "yline_h2m_normH": {
+        "max_abs_dB": 0.23,
+        "median_dB": -0.0,
+        "at_100m_dB": -0.06
+      },
+      "worst_dB": 0.45,
+      "pass": true
+    },
+    "_pmlthick": {
+      "xline_h1m_normE": {
+        "max_abs_dB": 0.16,
+        "median_dB": 0.0,
+        "at_100m_dB": -0.12
+      },
+      "xline_h1m_normH": {
+        "max_abs_dB": 0.12,
+        "median_dB": 0.0,
+        "at_100m_dB": -0.23
+      },
+      "xline_h2m_normE": {
+        "max_abs_dB": 0.14,
+        "median_dB": 0.01,
+        "at_100m_dB": -0.02
+      },
+      "xline_h2m_normH": {
+        "max_abs_dB": 0.18,
+        "median_dB": -0.0,
+        "at_100m_dB": -0.09
+      },
+      "yline_h1m_normE": {
+        "max_abs_dB": 0.11,
+        "median_dB": -0.01,
+        "at_100m_dB": -0.04
+      },
+      "yline_h1m_normH": {
+        "max_abs_dB": 0.14,
+        "median_dB": -0.02,
+        "at_100m_dB": -0.06
+      },
+      "yline_h2m_normE": {
+        "max_abs_dB": 0.18,
+        "median_dB": -0.01,
+        "at_100m_dB": -0.09
+      },
+      "yline_h2m_normH": {
+        "max_abs_dB": 0.24,
+        "median_dB": -0.01,
+        "at_100m_dB": -0.09
+      },
+      "worst_dB": 0.24,
+      "pass": true
+    },
+    "_domlarge": {
+      "xline_h1m_normE": {
+        "max_abs_dB": 0.24,
+        "median_dB": 0.0,
+        "at_100m_dB": 0.21
+      },
+      "xline_h1m_normH": {
+        "max_abs_dB": 0.19,
+        "median_dB": 0.01,
+        "at_100m_dB": 0.33
+      },
+      "xline_h2m_normE": {
+        "max_abs_dB": 0.24,
+        "median_dB": 0.0,
+        "at_100m_dB": 0.16
+      },
+      "xline_h2m_normH": {
+        "max_abs_dB": 0.33,
+        "median_dB": 0.01,
+        "at_100m_dB": 0.29
+      },
+      "yline_h1m_normE": {
+        "max_abs_dB": 0.17,
+        "median_dB": 0.01,
+        "at_100m_dB": -0.03
+      },
+      "yline_h1m_normH": {
+        "max_abs_dB": 0.23,
+        "median_dB": 0.01,
+        "at_100m_dB": 0.11
+      },
+      "yline_h2m_normE": {
+        "max_abs_dB": 0.17,
+        "median_dB": 0.0,
+        "at_100m_dB": -0.1
+      },
+      "yline_h2m_normH": {
+        "max_abs_dB": 0.27,
+        "median_dB": 0.01,
+        "at_100m_dB": 0.05
+      },
+      "worst_dB": 0.33,
+      "pass": true
+    }
+  }
+}
