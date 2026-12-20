@@ -24,7 +24,7 @@
  *   comsolcompile MriLoopModel.java
  *   MRI_CASE=1 MRI_FREQS=23.6 comsolbatch -inputfile MriLoopModel.class
  * Environment variables:
- *   MRI_ROOT        repository root (default: current directory)
+ *   MRI_ROOT        repository root (default: found automatically, see root())
  *   MRI_CASE        1, 2 or 3 (default 1)
  *   MRI_FREQS       comma separated list in MHz (default 23.6)
  *   MRI_VALIDATION  1 = replace ground and concrete by air (free-space check against
@@ -43,9 +43,29 @@ import java.util.List;
 
 public class MriLoopModel {
 
+  /**
+   * Repository root = the folder that contains comsol/parameters.txt. Tried in order:
+   * MRI_ROOT, the current directory, its parent, and the folder above the .class file.
+   * No absolute path is hard-coded, so the repository can live anywhere.
+   */
   static String root() {
-    String r = System.getenv("MRI_ROOT");
-    return (r == null || r.isEmpty()) ? System.getProperty("user.dir") : r;
+    List<String> candidates = new ArrayList<>();
+    String env = System.getenv("MRI_ROOT");
+    if (env != null && !env.isEmpty()) candidates.add(env);
+    String cwd = System.getProperty("user.dir");
+    candidates.add(cwd);
+    if (new File(cwd).getParent() != null) candidates.add(new File(cwd).getParent());
+    try {
+      File cls = new File(MriLoopModel.class.getProtectionDomain().getCodeSource().getLocation().toURI());
+      File dir = cls.isDirectory() ? cls : cls.getParentFile();
+      if (dir != null && dir.getParentFile() != null) candidates.add(dir.getParentFile().getPath());
+    } catch (Exception ignored) {
+      // class location not available in this COMSOL context
+    }
+    for (String c : candidates) {
+      if (new File(c, "comsol" + File.separator + "parameters.txt").isFile()) return c;
+    }
+    throw new RuntimeException("Cannot find comsol/parameters.txt. Set MRI_ROOT to the repository folder. Tried: " + candidates);
   }
 
   static int envInt(String name, int def) {

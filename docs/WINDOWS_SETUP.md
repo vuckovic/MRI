@@ -4,6 +4,18 @@ This guide assumes a clean COMSOL 6.4 installation in the default folder
 `C:\Program Files\COMSOL\COMSOL64\Multiphysics` and VS Code. All commands go into the
 VS Code terminal, which is **PowerShell** by default. Lines starting with `#` are comments.
 
+## Shortcut: one script does steps 3 to 5
+
+After steps 0 to 2, in the VS Code terminal inside the repository folder:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\build_model.ps1 -Cases 3 -Open
+```
+
+It finds COMSOL, compiles the model, builds case 3 without solving and opens the `.mph` file
+in COMSOL. Without `-Cases` it builds all three cases; add `-Solve` to solve them, and
+`-Validation -Solve -Cases 1` for the validation run. The repository can be in any folder.
+
 ## 0. Check the COMSOL licence (2 minutes)
 
 Open COMSOL Multiphysics 6.4 > **Help** > **Licensed and Used Products**.
