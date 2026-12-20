@@ -84,6 +84,37 @@ Commit the CSV files from `results/` (not the .mph files, they are git-ignored a
 branch, or upload them in the project chat. I will run the validation comparison, the
 extrapolation and the case-to-case ratios, and write them up in Confluence.
 
+## 6. Mesh and PML convergence checks (MRI-1 acceptance criterion 2)
+
+Case 1 is solved four more times, with one setting changed each time. Each run writes its own
+files (`results\case1_23.6MHz_<name>_*.csv`, `.log`, `.mph`), so the baseline stays untouched.
+
+| Run | Change | Expected size |
+|---|---|---|
+| meshcoarse | air mesh lambda/5 instead of lambda/6 (ground and concrete coarser too) | about 7 M DOF |
+| meshfine | air mesh lambda/7 (ground and concrete finer too) | about 18 M DOF, about 80 to 100 GB RAM |
+| pmlthick | PML 9 m instead of 6 m | about 13 M DOF |
+| domlarge | PML starts at 50 m instead of 45 m | about 14 M DOF |
+
+```powershell
+cd D:\Users\vuckovic\Documents\COMSOL\MRI_Project\MRI
+git pull
+powershell -ExecutionPolicy Bypass -File .\run_convergence.ps1
+```
+
+To run one of them only: `.\run_convergence.ps1 -Only meshfine`. If the fine mesh runs out of memory,
+run `.\build_model.ps1 -Cases 1 -Solve -Overrides "h_air=lambda0/6.5" -Tag "_meshfine"` instead.
+Any parameter can be overridden the same way (`-Overrides "name=expr;name=expr" -Tag "_name"`).
+
+Evaluate (or push the CSVs and logs and I do it):
+
+```powershell
+cd analysis
+python -m mri_fields.convergence --baseline ..\results\m1_23p6MHz --variants ..\results --case 1 --outdir ..\results\m1_23p6MHz\convergence
+```
+
+Pass: every variant within 0.5 dB of the baseline between 5 and 40 m.
+
 ## Parameters (comsol/parameters.txt)
 
 All confirmed by Dule on 2026-12-18 unless noted. Change values there, not in the Java file.
