@@ -166,10 +166,17 @@ public class MriLoopModel {
 
     g.selection().create("cselConc", "CumulativeSelection");
     g.selection().create("cselAirIn", "CumulativeSelection");
+    g.selection().create("cselPml", "CumulativeSelection");
 
     // ------------------------------------------------------------ outer domain + PML
     block(g, "blkOuter", "0", "-Lp", "-(D_g+t_pml)", "Lp", "2*Lp", "D_g+H_air+2*t_pml", null);
     block(g, "blkInner", "0", "-L_dom", "-D_g", "L_dom", "2*L_dom", "D_g+H_air", null);
+    // PML: five slabs around the physical box (no layer on the x = 0 symmetry plane)
+    block(g, "pmlXp", "L_dom", "-Lp", "-(D_g+t_pml)", "t_pml", "2*Lp", "D_g+H_air+2*t_pml", "cselPml");
+    block(g, "pmlYp", "0", "L_dom", "-(D_g+t_pml)", "Lp", "t_pml", "D_g+H_air+2*t_pml", "cselPml");
+    block(g, "pmlYm", "0", "-Lp", "-(D_g+t_pml)", "Lp", "t_pml", "D_g+H_air+2*t_pml", "cselPml");
+    block(g, "pmlZp", "0", "-Lp", "H_air", "Lp", "2*Lp", "t_pml", "cselPml");
+    block(g, "pmlZm", "0", "-Lp", "-(D_g+t_pml)", "Lp", "2*Lp", "t_pml", "cselPml");
     block(g, "blkGround", "0", "-Lp", "-(D_g+t_pml)", "Lp", "2*Lp", "D_g+t_pml", null);
     block(g, "blkGtop", "0", "-Lp", "-D_gtop", "Lp", "2*Lp", "D_gtop", null);
 
@@ -204,14 +211,17 @@ public class MriLoopModel {
     g.run("fin");
 
     // ------------------------------------------------------------------ selections
-    SelectionFeature pml = model.component("comp1").selection().create("selPml", "Difference");
-    pml.set("entitydim", 3);
-    pml.set("add", new String[]{"geom1_blkOuter_dom"});
-    pml.set("subtract", new String[]{"geom1_blkInner_dom"});
-    pml.label("PML domains");
-
     model.component("comp1").coordSystem().create("pml1", "PML");
-    model.component("comp1").coordSystem("pml1").selection().named("selPml");
+    model.component("comp1").coordSystem("pml1").selection().named("geom1_cselPml_dom");
+    model.component("comp1").coordSystem("pml1").label("PML (5 slabs around the domain)");
+
+    // Diagnostics in the log: number of entities in each key selection
+    int nPml = count(model, g, "cselPml", 3);
+    count(model, g, "cselConc", 3);
+    count(model, g, "cselAirIn", 3);
+    if (nPml == 0) {
+      throw new RuntimeException("PML selection is empty: the model would be a closed cavity.");
+    }
 
     // ------------------------------------------------------------------ materials
     // Later materials override earlier ones on shared domains.
@@ -323,6 +333,27 @@ public class MriLoopModel {
     model.result("pgE").feature("slc1").set("quickplane", "xy");
     model.result("pgE").feature("slc1").set("quickzmethod", "coord");
     model.result("pgE").feature("slc1").set("quickz", String.valueOf(h1));
+  }
+
+  /**
+   * Print how many entities a geometry cumulative selection holds (for the log). Returns -1
+   * when this COMSOL version offers no way to ask.
+   */
+  static int count(Model model, GeomSequence g, String csel, int dim) {
+    try {
+      Object sel = g.getClass().getMethod("selection", String.class).invoke(g, csel);
+      for (java.lang.reflect.Method m : sel.getClass().getMethods()) {
+        if (m.getName().equals("entities") && m.getParameterCount() == 1) {
+          m.setAccessible(true);
+          int[] ent = (int[]) m.invoke(sel, dim);
+          System.out.println("Diagnostics: selection " + csel + " has " + ent.length + " entities (dim " + dim + ")");
+          return ent.length;
+        }
+      }
+    } catch (Exception e) {
+      System.out.println("Diagnostics: could not count " + csel + " (" + e + ")");
+    }
+    return -1;
   }
 
   /** Names of a feature's properties, via reflection (for error messages only). */
