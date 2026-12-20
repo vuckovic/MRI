@@ -141,6 +141,8 @@ public class MriLoopModel {
     String tag = "case" + caseNo + "_" + fMHz + "MHz" + (validation ? "_val" : "")
         + (suffix == null ? "" : suffix.trim());
     new File(base + "/results").mkdirs();
+    System.out.println("MRI-2 model: case " + caseNo + ", " + fMHz + " MHz" + (validation ? ", validation" : "")
+        + ", solve=" + solve + ", output tag " + tag);
 
     Model model = ModelUtil.create("MriLoop_" + tag.replace('.', 'p'));
     model.label("MRI loop antenna - " + tag);
