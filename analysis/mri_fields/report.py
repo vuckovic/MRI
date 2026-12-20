@@ -118,6 +118,7 @@ def main(argv=None):
         summary["lines"][ln] = line_sum
 
     case_figures(folder, Path(a.reference), out, f, (a.fit_from, a.fit_to), plt)
+    combined_figures(folder, Path(a.reference), out, f, (a.fit_from, a.fit_to), plt)
 
     pv, ph = numerical_distance(np.array([40.0, 100.0]), f * 1e6, 10, 0.01)
     summary["numerical_distance_40_100m"] = {"vertical": pv.round(2).tolist(), "horizontal": ph.round(1).tolist()}
@@ -166,6 +167,50 @@ def case_figures(folder, reference, out, f, window, plt):
         fig.suptitle(f"{CASE_LABEL[c]}, {f:g} MHz, 1 A (shaded grey: extrapolated 40 to 100 m)", fontsize=11)
         fig.tight_layout()
         fig.savefig(out / f"{tag}_case{c}.png")
+        plt.close(fig)
+
+
+def combined_figures(folder, reference, out, f, window, plt):
+    """One 2 x 2 figure per receiver height with all cases in every panel (rows: x line / y line,
+    columns: |E| / |H|), so the cases can be compared directly."""
+    tag = f"{f:g}MHz"
+    for h, hl in (("h1m", "1 m"), ("h2m", "2 m")):
+        if not any((folder / f"case{c}_{tag}_{line}_{h}.csv").exists()
+                   for c in (1, 2, 3) for line in ("xline", "yline")):
+            continue
+        fig, axes = plt.subplots(2, 2, figsize=(12, 8.4), dpi=150)
+        for row, line in enumerate(("xline", "yline")):
+            for col, q in enumerate(QUANT):
+                ax = axes[row, col]
+                name, unit, _ = QUANT[q]
+                for c in (1, 2, 3):
+                    p = folder / f"case{c}_{tag}_{line}_{h}.csv"
+                    if not p.exists():
+                        continue
+                    d = read_comsol_csv(p)
+                    r = distance_along_line(d)
+                    fits, r_out, est = extrapolate(r, d[q], window)
+                    ax.loglog(r, d[q], color=COLORS[c], lw=1.6, label=f"{CASE_LABEL[c]} (n = {fits[0].n:.2f})")
+                    ax.loglog(r_out, est["power"], color=COLORS[c], lw=1.0, ls="--")
+                    ax.fill_between(r_out, np.minimum(est["power"], est["power_exp"]), est["bound_1_over_r"],
+                                    color=COLORS[c], alpha=0.12, lw=0)
+                rp = reference / f"freespace_case1_{tag}_{line}_{h}.csv"
+                if rp.exists():
+                    ref = read_comsol_csv(rp)
+                    if ref[q].max() > 1e-9:
+                        ax.loglog(distance_along_line(ref), ref[q], color=COLORS[0], lw=1, ls=":",
+                                  label="free space (no ground, no room)")
+                ax.axvspan(40, 100, color="#f2f2f2", zorder=0)
+                ax.set_xlabel("horizontal distance from loop centre (m)")
+                ax.set_ylabel(f"{name} ({unit}) at 1 A")
+                ax.grid(True, which="both", alpha=0.3)
+                ax.legend(fontsize=7, frameon=False, loc="lower left")
+                where = "x line (loop axis)" if line == "xline" else "y line (loop plane)"
+                ax.set_title(f"{name}, {where}", fontsize=10)
+        fig.suptitle(f"All cases, {f:g} MHz, 1 A, receiver height {hl} "
+                     "(dashed: extrapolation, shaded grey: 40 to 100 m)", fontsize=11)
+        fig.tight_layout()
+        fig.savefig(out / f"{tag}_all_cases_{h}.png")
         plt.close(fig)
 
 
