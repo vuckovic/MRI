@@ -50,9 +50,14 @@ public class MriLoopModel {
    */
   static String root() {
     List<String> candidates = new ArrayList<>();
-    String env = System.getenv("MRI_ROOT");
+    String env = env("MRI_ROOT");
     if (env != null && !env.isEmpty()) candidates.add(env);
-    String cwd = System.getProperty("user.dir");
+    String cwd;
+    try {
+      cwd = System.getProperty("user.dir");
+    } catch (SecurityException e) {
+      throw new RuntimeException("Cannot read the current folder. " + SECURITY_HINT, e);
+    }
     candidates.add(cwd);
     if (new File(cwd).getParent() != null) candidates.add(new File(cwd).getParent());
     try {
@@ -68,8 +73,22 @@ public class MriLoopModel {
     throw new RuntimeException("Cannot find comsol/parameters.txt. Set MRI_ROOT to the repository folder. Tried: " + candidates);
   }
 
+  static final String SECURITY_HINT =
+      "COMSOL security settings block this. In the COMSOL Desktop open File > Preferences > Security"
+      + " and set: 'Allow access to system properties' = on, 'Allow changes to the runtime system' = on,"
+      + " 'File system access' = All files. Then run the batch command again.";
+
+  /** System.getenv with a clear message when COMSOL's method security blocks it. */
+  static String env(String name) {
+    try {
+      return System.getenv(name);
+    } catch (SecurityException e) {
+      throw new RuntimeException("Cannot read environment variable " + name + ". " + SECURITY_HINT, e);
+    }
+  }
+
   static int envInt(String name, int def) {
-    String v = System.getenv(name);
+    String v = env(name);
     return (v == null || v.isEmpty()) ? def : Integer.parseInt(v.trim());
   }
 
@@ -86,7 +105,7 @@ public class MriLoopModel {
     int caseNo = envInt("MRI_CASE", 1);
     boolean validation = envInt("MRI_VALIDATION", 0) == 1;
     boolean solve = envInt("MRI_SOLVE", 1) == 1;
-    String freqs = System.getenv("MRI_FREQS");
+    String freqs = env("MRI_FREQS");
     if (freqs == null || freqs.isEmpty()) freqs = "23.6";
     Model last = null;
     for (String f : freqs.split(",")) {

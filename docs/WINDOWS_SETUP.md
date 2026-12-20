@@ -21,6 +21,16 @@ in COMSOL. Without `-Cases` it builds all three cases; add `-Solve` to solve the
 Open COMSOL Multiphysics 6.4 > **Help** > **Licensed and Used Products**.
 **RF Module** must be in the list; the model needs it.
 
+Then allow the model script to read its settings and write its files (once):
+**File** > **Preferences** > **Security** > under *Methods and Java Libraries* set
+
+- **Allow access to system properties**: on
+- **Allow changes to the runtime system**: on
+- **File system access**: All files
+
+and click **OK**. Without this, `comsolbatch` stops with
+"Security preference ... does not allow the operation 'getenv...'".
+
 ## 1. Install what is missing (once)
 
 You do **not** need to install Java: COMSOL brings its own Java runtime and compiler.
