@@ -53,7 +53,13 @@ foreach ($c in $Cases) {
   $log = Join-Path $root "results\$tag.log"
   Write-Host "`nCase $c  (solve=$($env:MRI_SOLVE), validation=$($env:MRI_VALIDATION))  log: $log"
   & (Join-Path $bin "comsolbatch.exe") -inputfile $class -batchlog $log
-  if ($LASTEXITCODE -ne 0) { throw "COMSOL stopped on case $c. Send the last lines of $log." }
+  $first0 = $Freqs.Split(",")[0].Trim()
+  $expected = Join-Path $root ("results\case{0}_{1}MHz{2}.mph" -f $c, $first0, $(if ($Validation) { "_val" } else { "" }))
+  if ($LASTEXITCODE -ne 0 -or -not (Test-Path $expected)) {
+    Write-Host "`n---- last 40 lines of $log ----"
+    if (Test-Path $log) { Get-Content $log -Tail 40 } else { Write-Host "(no log file written)" }
+    throw "COMSOL did not produce $expected. Send the lines above."
+  }
 }
 
 $first = $Freqs.Split(",")[0].Trim()
